@@ -25,8 +25,10 @@ The filename is assigned when the report is saved and retained when its results
 are refreshed. Email attachments, direct downloads, and files inside bulk ZIP
 downloads use this saved name. Previously saved reports retain their filenames.
 
-The export uses `setupdata/Bika Lotus Results XLSX COA 05.xlsx`, with category
-bands and fixed columns through DV. Final product impurities starts at CW.
+The export uses `setupdata/Bika Lotus Results XLSX COA 06.xlsx`, with category
+bands and fixed columns through DY. Mockup 06 places U3O8 solids final in CW,
+U3O8 solids titration in CX, RPD U3O8 Tit/XRF in CY, Oxides total in CZ, and
+Moisture final in DA.
 Column J contains Time Transferred as an Excel date and time. Columns K and L
 contain the receipt date and time. Row 1 displays the client, COA ID, date
 published, publisher, and saved filename.

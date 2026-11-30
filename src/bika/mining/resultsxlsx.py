@@ -10,7 +10,7 @@ from xml.dom import minidom
 NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 TEMPLATE = os.path.join(os.path.dirname(__file__), "setupdata",
-                        "Bika Lotus Results XLSX COA 05.xlsx")
+                        "Bika Lotus Results XLSX COA 06.xlsx")
 REPORT_FIELDS = (("A", u"Client"), ("C", u"COA ID"),
                  ("E", u"Date Published"), ("G", u"Published by"),
                  ("I", u"File name"))

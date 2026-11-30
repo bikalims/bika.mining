@@ -3,5 +3,6 @@
   <version>1006</version>
   <dependencies>
     <dependency>profile-senaite.core:default</dependency>
+    <dependency>profile-bika.coa:default</dependency>
   </dependencies>
 </metadata>
