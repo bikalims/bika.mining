@@ -23,21 +23,21 @@ class TestResultsXLSX(unittest.TestCase):
     def test_fixed_columns_blank_cells_and_zero(self):
         workbook = self.export([
             {"metadata": {"A": "Sample-1", "N": 0},
-             "results": {"Moisture (%)": "0", "NH4 (ug/gU)": "<0.1"}},
+             "results": {"Moisture (%)": "0", "I (%)": "<0.1"}},
             {"metadata": {"A": "Sample-2"},
              "results": {"U3O8 solids (ppm)": "12.30"}},
         ])
         sheet = workbook["Reporting"]
         self.assertEqual(sheet["Z4"].value, "0")
-        self.assertEqual(sheet["DY4"].value, "<0.1")
+        self.assertEqual(sheet["DW4"].value, "<0.1")
         self.assertEqual(sheet["Q5"].value, "12.30")
         self.assertIsNone(sheet["Q4"].value)
         self.assertIsNone(sheet["Z5"].value)
         self.assertIsNone(sheet["B4"].value)
         self.assertEqual(sheet["N4"].value, 0)
         self.assertEqual(sheet.max_row, 5)
-        self.assertEqual(sheet.max_column, 129)
-        self.assertEqual(sheet.auto_filter.ref, "B3:DY5")
+        self.assertEqual(sheet.max_column, 127)
+        self.assertEqual(sheet.auto_filter.ref, "B3:DW5")
 
     def test_template_formatting_and_headers_preserved(self):
         original = load_workbook(TEMPLATE)["Reporting"]
@@ -45,7 +45,6 @@ class TestResultsXLSX(unittest.TestCase):
         updated_headings = {
             'A2': 'LIMS sample ID',
             'C2': 'Plant sample ID',
-            'DK3': 'Cl final (ppm)',
         }
         for row in original.iter_rows(min_row=2, max_row=3):
             for cell in row:
@@ -93,18 +92,18 @@ class TestResultsXLSX(unittest.TestCase):
             {"metadata": {}, "results": {}},
         ])["Reporting"]
         self.assertEqual(sheet["CC3"].value, "Cl (ppm)")
-        self.assertEqual(sheet["DK3"].value, "Cl final (ppm)")
+        self.assertEqual(sheet["DS3"].value, "Cl (ppm)")
         self.assertEqual(sheet["CC4"].value, "12")
-        self.assertEqual(sheet["DK4"].value, "15")
+        self.assertEqual(sheet["DS4"].value, "15")
         self.assertIsNone(sheet["CC5"].value)
-        self.assertIsNone(sheet["DK5"].value)
+        self.assertIsNone(sheet["DS5"].value)
 
     def test_more_samples_than_example_rows(self):
         rows = [{"metadata": {"A": "Sample-{}".format(i)},
-                 "results": {"NH4 (ug/gU)": str(i)}} for i in range(12)]
+                 "results": {"I (%)": str(i)}} for i in range(12)]
         sheet = self.export(rows)["Reporting"]
         self.assertEqual(sheet["A15"].value, "Sample-11")
-        self.assertEqual(sheet["DY15"].value, "11")
+        self.assertEqual(sheet["DW15"].value, "11")
 
     def test_mockup_services_and_layout(self):
         destinations = {
@@ -118,20 +117,27 @@ class TestResultsXLSX(unittest.TestCase):
             'CP': 'Corrosion inhibitor residual (ppm)',
             'CR': 'Resin working capacity (g U/L)',
             'CS': 'Bead size distribution (%)', 'CT': 'Whole-bead count (%)',
-            'CW': 'U3O8 solids final (%)', 'CX': 'U3O8 solids titration (%)',
-            'CY': 'RPD U3O8 Tit/XRF (%)', 'CZ': 'Oxides total (%)',
-            'DA': 'Moisture final (%)', 'DI': 'S (%)',
-            'DM': 'CO3 (ug/gU)', 'DP': 'V (%)',
+            'CW': 'LOI final (%)', 'CX': 'U3O8 solids final (%)',
+            'CY': 'U3O8 solids titration (%)', 'CZ': 'SiO2 (%)',
+            'DA': 'Ca (%)', 'DB': 'Fe final (%)', 'DC': 'Mg (%)',
+            'DD': 'Moisture final (%)', 'DE': 'SO4 (%)', 'DF': 'Al (%)',
+            'DG': 'As (%)', 'DH': 'K (%)', 'DI': 'Na (%)', 'DJ': 'Mo (%)',
+            'DK': 'Th (ppm)', 'DL': 'Ti (%)', 'DM': 'V (%)', 'DN': 'V2O5 (%)',
+            'DO': 'Zr (%)', 'DP': 'Oxides total (%)', 'DQ': 'B (%)',
+            'DR': 'Br (%)', 'DS': 'Cl final (ppm)', 'DT': 'CO3 (ug/gU)',
+            'DU': 'F (ug/gU)', 'DV': 'PO4 (%)', 'DW': 'I (%)',
         }
         results = dict((name, str(index)) for index, name in
                        enumerate(sorted(destinations.values())))
         sheet = self.export([{'metadata': {}, 'results': results}])['Reporting']
         for col, name in destinations.items():
-            self.assertEqual(sheet[col + '3'].value, name)
+            heading = 'Cl (ppm)' if col == 'DS' else name
+            self.assertEqual(sheet[col + '3'].value, heading)
             self.assertEqual(sheet[col + '4'].value, results[name])
         self.assertEqual(sheet['AU2'].value, 'Field / water')
-        self.assertEqual(sheet['CX2'].value, 'Final product impurities')
-        for row in sheet.iter_rows(min_row=3, max_row=3, min_col=17, max_col=129):
+        self.assertEqual(sheet['CW2'].value, 'Final product impurities')
+        self.assertIn('CW2:DW2', [str(ref) for ref in sheet.merged_cells.ranges])
+        for row in sheet.iter_rows(min_row=3, max_row=3, min_col=17, max_col=127):
             for cell in row:
                 self.assertEqual(cell.alignment.textRotation, 90)
 
@@ -160,7 +166,13 @@ class TestResultsXLSX(unittest.TestCase):
             self.assertFalse(cell.alignment.shrink_to_fit)
             self.assertEqual(copy(cell.fill), copy(spill.fill))
         self.assertEqual(sheet.max_row, 3)
-        self.assertEqual(sheet.auto_filter.ref, 'B3:DY3')
+        self.assertEqual(sheet.auto_filter.ref, 'B3:DW3')
+
+    def test_retired_results_are_omitted(self):
+        results = {"RPD U3O8 Tit/XRF (%)": "1", "S (%)": "2",
+                   "NH4 (ug/gU)": "3", "LOI final (%)": "4"}
+        sheet = self.export([{"metadata": {}, "results": results}])["Reporting"]
+        self.assertEqual([cell.value for cell in sheet[4] if cell.value], ["4"])
 
     def test_unknown_service_title_is_rejected(self):
         with self.assertRaises(ValueError):

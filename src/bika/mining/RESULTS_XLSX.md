@@ -26,9 +26,10 @@ are refreshed. Email attachments, direct downloads, and files inside bulk ZIP
 downloads use this saved name. Previously saved reports retain their filenames.
 
 The export uses `setupdata/Bika Lotus Results XLSX COA 06.xlsx`, with category
-bands and fixed columns through DY. Mockup 06 places U3O8 solids final in CW,
-U3O8 solids titration in CX, RPD U3O8 Tit/XRF in CY, Oxides total in CZ, and
-Moisture final in DA.
+bands and fixed columns through DW. The Final product impurities band covers
+CW:DW, from LOI final (%) through I (%). The Cl (ppm) heading in DS displays
+results from the Cl final (ppm) service. Older samples can still be exported
+when they contain RPD U3O8 Tit/XRF (%), S (%), or NH4 (ug/gU), which are omitted.
 Column J contains Time Transferred as an Excel date and time. Columns K and L
 contain the receipt date and time. Row 1 displays the client, COA ID, date
 published, publisher, and saved filename.

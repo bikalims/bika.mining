@@ -11,6 +11,7 @@ NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 TEMPLATE = os.path.join(os.path.dirname(__file__), "setupdata",
                         "Bika Lotus Results XLSX COA 06.xlsx")
+RETIRED_RESULTS = frozenset(("RPD U3O8 Tit/XRF (%)", "S (%)", "NH4 (ug/gU)"))
 REPORT_FIELDS = (("A", u"Client"), ("C", u"COA ID"),
                  ("E", u"Date Published"), ("G", u"Published by"),
                  ("I", u"File name"))
@@ -143,11 +144,10 @@ def render_results(rows, template=TEMPLATE, report_header=None):
             values = cell.getElementsByTagName("v")
             if values and cell.getAttribute("t") == "s":
                 title = strings[int(text(values[0]))]
-                # The final chlorine result is a separate service from the
-                # earlier Cl result, despite the legacy template header.
+                # The two chlorine columns share a display heading but
+                # correspond to separate analysis services.
                 if title == "Cl (ppm)" and title in columns:
                     title = "Cl final (ppm)"
-                    set_value(doc, cell, title)
                 # A service can appear in more than one report section.
                 # Keep every fixed destination for its exact Title.
                 columns.setdefault(title, []).append(column(cell))
@@ -161,7 +161,7 @@ def render_results(rows, template=TEMPLATE, report_header=None):
             if int(row.getAttribute("r")) >= 4:
                 data.removeChild(row)
         for index, record in enumerate(rows, 4):
-            unknown = set(record["results"]) - set(columns)
+            unknown = set(record["results"]) - set(columns) - RETIRED_RESULTS
             if unknown:
                 raise ValueError("AS Title missing from fixed results template: " +
                                  u", ".join(sorted(unknown)))
@@ -170,7 +170,7 @@ def render_results(rows, template=TEMPLATE, report_header=None):
             values = dict(record["metadata"])
             values.update((destination, value)
                           for title, value in record["results"].items()
-                          for destination in columns[title])
+                          for destination in columns.get(title, ()))
             for cell in row.getElementsByTagName("c"):
                 letter = column(cell)
                 cell.setAttribute("r", letter + str(index))
