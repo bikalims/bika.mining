@@ -77,6 +77,21 @@ class TestTemplateSamplingMethod(unittest.TestCase):
         self.assertEqual(values['SamplingDeviation'],
                          {'value': u'Composite', 'uid': api.get_uid(self.method)})
 
+    def test_sample_copy_form_reads_template_without_behavior(self):
+        fti = self.layer['portal'].portal_types['SampleTemplate']
+        behaviors = fti.behaviors
+        self.addCleanup(setattr, fti, 'behaviors', behaviors)
+        fti.behaviors = tuple(name for name in behaviors
+                              if name != 'bika.mining.sampletemplate')
+        self.assertIsNone(IMiningSampleTemplate(self.template, None))
+
+        adapter = getAdapter(self.template, IAddSampleObjectInfo,
+                             name='bika.mining.sampletemplate.info')
+        values = adapter.get_object_info_with_record({})['field_values']
+        self.assertEqual(values['SamplingDeviation']['uid'],
+                         api.get_uid(self.method))
+        self.assertEqual(values['MatrixReference'], {'value': '', 'uid': ''})
+
     def test_new_sample_inherits_template_sampling_method(self):
         sample = api.create(self.client, 'AnalysisRequest',
                             Template=api.get_uid(self.template))

@@ -2,7 +2,7 @@
 from bika.lims import api
 from bika.lims.interfaces import IAddSampleObjectInfo
 from bika.mining.config import is_installed
-from bika.mining.extenders.sampletemplate import IMiningSampleTemplate
+from bika.mining.extenders.sampletemplate import get_template_reference
 from zope.interface import implementer
 
 
@@ -34,15 +34,13 @@ class SampleTemplateInfo(object):
     def get_object_info_with_record(self, record):
         if not is_installed():
             return {}
-        field = IMiningSampleTemplate["matrix_reference"]
-        matrix = field.get(IMiningSampleTemplate(self.context))
+        matrix = get_template_reference(self.context, "matrix_reference")
         target = getattr(self.context, "target_tat", None)
         if target is None and matrix is not None:
             target = matrix.target_tat
         return {"field_values": {
             "MatrixReference": reference_value(matrix),
             "SamplingDeviation": reference_value(
-                IMiningSampleTemplate["sampling_method"].get(
-                    IMiningSampleTemplate(self.context))),
+                get_template_reference(self.context, "sampling_method")),
             "TargetTAT": {"value": target},
         }}

@@ -51,6 +51,13 @@ class IMiningSampleTemplate(model.Schema):
     )
 
 
+def get_template_reference(template, name):
+    """Resolve a stored reference even when the template lacks the behavior."""
+    if getattr(template, name, None) is None:
+        return None
+    return IMiningSampleTemplate[name].get(template)
+
+
 @implementer(IMiningSampleTemplate)
 class MiningSampleTemplate(object):
     """Store template defaults on the content object."""

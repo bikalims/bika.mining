@@ -2,6 +2,7 @@
 from DateTime import DateTime
 from bika.lims import api
 from bika.mining.extenders.sampletemplate import IMiningSampleTemplate
+from bika.mining.extenders.sampletemplate import get_template_reference
 from senaite.core.content.sampletemplate import ISampleTemplateSchema
 from bika.mining.tat import elapsed_hours
 
@@ -65,13 +66,11 @@ def initialize_sample(sample, event):
     if template is not None:
         method_field = fields.getField("SamplingDeviation")
         if method_field is not None and method_field.get(sample) is None:
-            method = IMiningSampleTemplate["sampling_method"].get(
-                IMiningSampleTemplate(template))
+            method = get_template_reference(template, "sampling_method")
             if method is not None:
                 method_field.set(sample, api.get_uid(method))
         if matrix is None:
-            matrix = IMiningSampleTemplate["matrix_reference"].get(
-                IMiningSampleTemplate(template))
+            matrix = get_template_reference(template, "matrix_reference")
             if matrix is not None:
                 matrix_field.set(sample, api.get_uid(matrix))
         target = getattr(template, "target_tat", None)

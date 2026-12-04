@@ -95,18 +95,14 @@ class TestTemplateDefaults(unittest.TestCase):
 class TestSamplingMethodDefaults(unittest.TestCase):
     def setUp(self):
         from bika.mining import adapters
+        from bika.mining.extenders import sampletemplate
         self.adapters = adapters
         self.method = Record(uid='method-uid', title=u'Composite')
-        self.template = Record(target_tat=None)
-        class Behavior(dict):
-            def __call__(self, context):
-                return context
-        self.behavior = Behavior(matrix_reference=Field(),
-                                 sampling_method=Field(self.method))
-        for module in (events, adapters):
-            original = module.IMiningSampleTemplate
-            module.IMiningSampleTemplate = self.behavior
-            self.addCleanup(setattr, module, 'IMiningSampleTemplate', original)
+        self.template = Record(target_tat=None, sampling_method=self.method.uid)
+        self.behavior = {'sampling_method': Field(self.method)}
+        original = sampletemplate.IMiningSampleTemplate
+        sampletemplate.IMiningSampleTemplate = self.behavior
+        self.addCleanup(setattr, sampletemplate, 'IMiningSampleTemplate', original)
         original = events.api.get_uid
         events.api.get_uid = lambda obj: obj.uid
         self.addCleanup(setattr, events.api, 'get_uid', original)
@@ -145,7 +141,7 @@ class TestSamplingMethodDefaults(unittest.TestCase):
                          {'value': u'Composite', 'uid': 'method-uid'})
 
     def test_empty_template_clears_form_method(self):
-        self.behavior['sampling_method'].value = None
+        del self.template.sampling_method
         values = self.adapters.SampleTemplateInfo(
             self.template).get_object_info_with_record({})['field_values']
         self.assertEqual(values['SamplingDeviation'], {'value': '', 'uid': ''})
