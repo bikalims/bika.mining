@@ -20,4 +20,25 @@
       You may email it to the client recipients, or save it in the client's Analysis Reports folder.
     </p>
   </div>
+  <script type="text/javascript">
+    (function (publisher) {
+      if (!publisher || publisher.miningDocumentLoaderInstalled) {
+        return;
+      }
+
+      // Impress executes report scripts each time it processes the preview.
+      var toggleLoader = publisher.toggleLoader;
+      publisher.toggleLoader = function (loading, options) {
+        if (this.state.template === "bika.mining:MiningResultsXLSXMulti.pt") {
+          if ((options || {}).loadtext === "Generating PDF ...") {
+            options = Object.assign({}, options, {
+              loadtext: "Generating document ..."
+            });
+          }
+        }
+        return toggleLoader.call(this, loading, options);
+      };
+      publisher.miningDocumentLoaderInstalled = true;
+    }(window.impress));
+  </script>
 </div>

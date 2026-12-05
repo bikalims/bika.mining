@@ -87,13 +87,6 @@ class MiningAjaxPublishView(AjaxPublishView):
             return CoaAjaxPublishView(self.context, self.request)
         return AjaxPublishView(self.context, self.request)
 
-    def ajax_config(self):
-        config = super(MiningAjaxPublishView, self).ajax_config()
-        config["template_save_loadtext"] = {
-            REPORT_TEMPLATE: "Generating document ...",
-        }
-        return config
-
     def ajax_templates(self):
         templates = list(self.legacy_view().ajax_templates())
         if REPORT_TEMPLATE not in templates:
