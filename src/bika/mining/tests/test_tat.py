@@ -131,6 +131,28 @@ class TestSampleTAT(unittest.TestCase):
         finally:
             samples.is_installed = original
 
+    def test_listing_shows_elapsed_and_published_hours(self):
+        installed = samples.is_installed
+        get_object = tat.api.get_object
+        get_status = tat.api.get_workflow_status_of
+        try:
+            sample = Sample(0.5)
+            sample.received = DateTime() - 3.35 / 24
+            listing = type("Listing", (), {"str_date": lambda self, date: ""})()
+            adapter = samples.SamplesListingViewAdapter(listing, None)
+            samples.is_installed = lambda: True
+            tat.api.get_object = lambda obj: obj
+            tat.api.get_workflow_status_of = lambda obj: "sample_received"
+            self.assertEqual(adapter.folder_item(sample, {}, 0)["TAT"], "3.35")
+            self.assertIsNone(tat.actual_tat(sample))
+            tat.api.get_workflow_status_of = lambda obj: "published"
+            sample.fields["TAT"].value = 4.5
+            self.assertEqual(adapter.folder_item(sample, {}, 0)["TAT"], "4.50")
+        finally:
+            samples.is_installed = installed
+            tat.api.get_object = get_object
+            tat.api.get_workflow_status_of = get_status
+
     def test_upgrade_backfills_published_samples_and_refreshes_deadlines(self):
         search = tat.api.search
         get_object = tat.api.get_object

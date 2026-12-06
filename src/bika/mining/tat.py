@@ -54,6 +54,13 @@ def actual_tat(sample):
     return elapsed_hours(sample.getDateReceived(), sample.getDatePublished())
 
 
+def display_tat(sample):
+    """Show elapsed hours after receipt and final hours after publication."""
+    if api.get_workflow_status_of(sample) == "published":
+        return actual_tat(sample)
+    return elapsed_hours(sample.getDateReceived(), DateTime())
+
+
 def actual_tat_status(sample, elapsed):
     """Use the recorded outcome, or recover it for older publications."""
     if elapsed is None:

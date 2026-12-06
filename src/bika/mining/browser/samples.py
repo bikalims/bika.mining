@@ -3,7 +3,7 @@ from bika.lims import api
 from bika.lims.utils import get_link_for
 from bika.mining import _
 from bika.mining.config import is_installed
-from bika.mining.tat import actual_tat, target_hours
+from bika.mining.tat import display_tat, target_hours
 from senaite.app.listing.interfaces import IListingViewAdapter
 from senaite.core.i18n import translate
 from bika.lims import _ as core_message
@@ -50,7 +50,7 @@ class SamplesListingViewAdapter(object):
         transferred = field.get(sample) if field is not None else None
         item["TimeTransferred"] = self.listing.str_date(transferred)
         for name, value in (("TargetTAT", target_hours(sample)),
-                            ("TAT", actual_tat(sample))):
+                            ("TAT", display_tat(sample))):
             item[name] = ("" if value is None else
                           ("{:.2f}" if name == "TAT" else "{:g}").format(value))
         if target_hours(sample) is not None:
