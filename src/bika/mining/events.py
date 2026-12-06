@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-from DateTime import DateTime
 from bika.lims import api
 from bika.mining.extenders.sampletemplate import IMiningSampleTemplate
 from bika.mining.extenders.sampletemplate import get_template_reference
 from senaite.core.content.sampletemplate import ISampleTemplateSchema
 from bika.mining.tat import elapsed_hours
+from bika.mining.tat import classify_tat
 
 
 def prioritize_mining_layer(site, event):
@@ -85,14 +85,7 @@ def initialize_sample(sample, event):
 
 def tat_status(hours, received, published):
     """Classify elapsed time from lab receipt, including the exact deadline."""
-    if hours is None or received is None or published is None:
-        return ""
-    received = DateTime(received)
-    published = DateTime(published)
-    elapsed = (published.timeTime() - received.timeTime()) / 3600.0
-    if elapsed < 0:
-        return ""
-    return "On Time" if elapsed <= hours else "Late"
+    return classify_tat(hours, elapsed_hours(received, published))
 
 
 def after_transition(sample, event):

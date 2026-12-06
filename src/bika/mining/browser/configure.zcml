@@ -6,6 +6,12 @@
 
   <include package="senaite.core.permissions" />
   <include file="resultsxlsx.zcml" />
+  <adapter name="TAT" factory=".sampletat.TATRenderer"
+      for="bika.lims.interfaces.IAnalysisRequest"
+      provides="bika.lims.interfaces.IHeaderTableFieldRenderer" />
+  <adapter name="TATStatus" factory=".sampletat.TATRenderer"
+      for="bika.lims.interfaces.IAnalysisRequest"
+      provides="bika.lims.interfaces.IHeaderTableFieldRenderer" />
   <browser:page for="senaite.core.interfaces.IWorksheet"
       name="print" class=".worksheetprint.MiningDexterityPrintView"
       permission="senaite.core.permissions.ViewResults"

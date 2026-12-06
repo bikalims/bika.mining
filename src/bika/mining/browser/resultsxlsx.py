@@ -14,7 +14,7 @@ from bika.mining import _
 from bika.mining.config import is_installed
 from bika.mining.idserver import setup_xlsx_format, xlsx_filename
 from bika.mining.resultsxlsx import MIME_TYPE, render_results
-from bika.mining.tat import actual_tat, target_hours
+from bika.mining.tat import actual_tat, actual_tat_status, target_hours
 from plone.namedfile.file import NamedBlobFile
 from Products.Five.browser.pagetemplatefile import ViewPageTemplateFile
 from senaite.impress.ajax import AjaxPublishView
@@ -186,6 +186,7 @@ def sample_field(sample, name):
 
 def sample_row(sample):
     received = sample.getDateReceived()
+    elapsed = actual_tat(sample)
     transferred = sample_field(sample, "TimeTransferred")
     point = sample.getSamplePoint()
     analysts = [api.get_user_fullname(user) for user in sample.getAnalysts()
@@ -201,7 +202,7 @@ def sample_row(sample):
         "K": received.strftime("%Y-%m-%d") if received else u"",
         "L": received.strftime("%H:%M") if received else u"",
         "M": u", ".join(analysts), "N": target_hours(sample),
-        "O": actual_tat(sample), "P": sample_field(sample, "TATStatus"),
+        "O": elapsed, "P": actual_tat_status(sample, elapsed),
     }
     results = {}
     for analysis in sample.getAnalyses(full_objects=True):

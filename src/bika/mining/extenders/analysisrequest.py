@@ -118,8 +118,8 @@ class AnalysisRequestSchemaExtender(object):
             "TATStatus", required=False, mode="r", read_permission=View,
             widget=StringWidget(
                 label=_(u"TAT Status"), render_own_label=True,
-                description=_(u"Calculated when results are published: On Time "
-                              u"if the target turnaround time is met, otherwise Late."),
+                description=_(u"Current status after receipt, finalized at "
+                              u"publication: On Time or Late."),
                 visible={"add": "invisible", "edit": "invisible",
                          "header_table": "visible"},
             ),
@@ -130,7 +130,8 @@ class AnalysisRequestSchemaExtender(object):
             widget=DecimalWidget(
                 label=_(u"TAT (h)"), render_own_label=True,
                 dollars_and_cents=True,
-                description=_(u"Actual hours from laboratory receipt to publication."),
+                description=_(u"Hours since laboratory receipt, finalized at "
+                              u"publication."),
                 visible={"add": "invisible", "edit": "invisible",
                          "header_table": "visible"},
             ),

@@ -22,6 +22,12 @@ def elapsed_hours(received, published):
     return hours if hours >= 0 else None
 
 
+def classify_tat(target, elapsed):
+    if target is None or elapsed is None:
+        return ""
+    return "On Time" if elapsed <= target else "Late"
+
+
 def get_due_date(self):
     hours = target_hours(self)
     if hours is None:
@@ -46,3 +52,12 @@ def actual_tat(sample):
     if value is not None:
         return value
     return elapsed_hours(sample.getDateReceived(), sample.getDatePublished())
+
+
+def actual_tat_status(sample, elapsed):
+    """Use the recorded outcome, or recover it for older publications."""
+    if elapsed is None:
+        return ""
+    field = sample.Schema().getField("TATStatus")
+    status = field.get(sample) if field is not None else None
+    return status or classify_tat(target_hours(sample), elapsed)

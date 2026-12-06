@@ -55,7 +55,7 @@ def set_value(doc, cell, value):
         cell.appendChild(node)
 
 
-def set_results_fonts(styles, cells, datetime_columns=()):
+def set_results_fonts(styles, cells, number_formats=None):
     """Apply plain black Arial while retaining the rest of each cell style."""
     fonts = styles.getElementsByTagName("fonts")[0]
     formats = styles.getElementsByTagName("cellXfs")[0]
@@ -64,8 +64,8 @@ def set_results_fonts(styles, cells, datetime_columns=()):
     font_map, format_map = {}, {}
     for cell in cells:
         style_id = int(cell.getAttribute("s") or 0)
-        datetime_cell = column(cell) in datetime_columns
-        format_key = (style_id, datetime_cell)
+        number_format = number_formats.get(column(cell)) if number_formats else None
+        format_key = (style_id, number_format)
         if format_key not in format_map:
             style = original_formats[style_id].cloneNode(deep=True)
             font_id = int(style.getAttribute("fontId") or 0)
@@ -82,8 +82,8 @@ def set_results_fonts(styles, cells, datetime_columns=()):
                 fonts.appendChild(font)
             style.setAttribute("fontId", str(font_map[font_id]))
             style.setAttribute("applyFont", "1")
-            if datetime_cell:
-                style.setAttribute("numFmtId", "22")
+            if number_format:
+                style.setAttribute("numFmtId", number_format)
                 style.setAttribute("applyNumberFormat", "1")
             format_map[format_key] = len(formats.getElementsByTagName("xf"))
             formats.appendChild(style)
@@ -156,7 +156,7 @@ def render_results(rows, template=TEMPLATE, report_header=None):
                          if row.getAttribute("r") == "4")
         prototype = style_row.cloneNode(deep=True)
         set_results_fonts(styles, prototype.getElementsByTagName("c"),
-                          datetime_columns=("J",))
+                          number_formats={"J": "22", "O": "2"})
         for row in list(template_rows):
             if int(row.getAttribute("r")) >= 4:
                 data.removeChild(row)
@@ -168,6 +168,8 @@ def render_results(rows, template=TEMPLATE, report_header=None):
             row = prototype.cloneNode(deep=True)
             row.setAttribute("r", str(index))
             values = dict(record["metadata"])
+            if values.get("O") is not None:
+                values["O"] = round(values["O"], 2)
             values.update((destination, value)
                           for title, value in record["results"].items()
                           for destination in columns.get(title, ()))

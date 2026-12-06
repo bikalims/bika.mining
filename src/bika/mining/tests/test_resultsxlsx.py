@@ -22,7 +22,7 @@ class TestResultsXLSX(unittest.TestCase):
 
     def test_fixed_columns_blank_cells_and_zero(self):
         workbook = self.export([
-            {"metadata": {"A": "Sample-1", "N": 0},
+            {"metadata": {"A": "Sample-1", "N": 0, "O": 7.948982},
              "results": {"Moisture (%)": "0", "I (%)": "<0.1"}},
             {"metadata": {"A": "Sample-2"},
              "results": {"U3O8 solids (ppm)": "12.30"}},
@@ -35,6 +35,8 @@ class TestResultsXLSX(unittest.TestCase):
         self.assertIsNone(sheet["Z5"].value)
         self.assertIsNone(sheet["B4"].value)
         self.assertEqual(sheet["N4"].value, 0)
+        self.assertEqual(sheet["O4"].value, 7.95)
+        self.assertIsNone(sheet["O5"].value)
         self.assertEqual(sheet.max_row, 5)
         self.assertEqual(sheet.max_column, 127)
         self.assertEqual(sheet.auto_filter.ref, "B3:DW5")
@@ -65,6 +67,8 @@ class TestResultsXLSX(unittest.TestCase):
                 self.assertEqual(copy(cell.border), copy(source_cell.border))
                 if cell.column_letter == 'J':
                     self.assertEqual(cell.number_format, 'm/d/yy h:mm')
+                elif cell.column_letter == 'O':
+                    self.assertEqual(cell.number_format, '0.00')
                 else:
                     self.assertEqual(cell.number_format, source_cell.number_format)
         self.assertEqual(sheet.column_dimensions["P"].width,
@@ -197,10 +201,12 @@ class ResultsPublicationLayer(PloneSandboxLayer):
     defaultBases = (BASE_LAYER_FIXTURE,)
 
     def setUpZope(self, app, configurationContext):
+        import bika.coa
         import plone.restapi
         import senaite.impress
         self.loadZCML(package=plone.restapi)
         self.loadZCML(package=senaite.impress)
+        self.loadZCML(package=bika.coa)
         self.loadZCML(package=bika.mining)
 
     def setUpPloneSite(self, portal):
@@ -318,8 +324,8 @@ class TestResultsPublicationRegistration(unittest.TestCase):
         sample = api.create(client, 'AnalysisRequest',
                             SampleType=sample_type,
                             DateReceived=DateTime() - 1.0 / 24,
-                            TargetTAT=8.0)
-        sample.Schema().getField('TargetTAT').set(sample, 8.0)
+                            TargetTAT=0.5)
+        sample.Schema().getField('TargetTAT').set(sample, 0.5)
         methods = api.get_senaite_setup().samplingdeviations
         method = next(obj for obj in methods.objectValues()
                       if obj.Title() == 'Composite')
@@ -330,6 +336,12 @@ class TestResultsPublicationRegistration(unittest.TestCase):
         chain = workflow.getChainFor(sample)
         workflow.setStatusOf(chain[0], sample, {'review_state': 'verified'})
         workflow[chain[0]].updateRoleMappingsFor(sample)
+        from senaite.core.browser.viewlets.sampleheader import SampleHeaderViewlet
+        header = SampleHeaderViewlet(sample, request, None)
+        self.assertTrue(sample.getLate())
+        self.assertEqual(header.get_field_info('TATStatus')['html'], 'Late')
+        self.assertAlmostEqual(float(header.get_field_info('TAT')['html']),
+                               1.0, places=2)
         sample.reindexObject()
         portal.uid_catalog.catalog_object(sample, sample._getURL())
         second_sample = api.create(client, 'AnalysisRequest',
@@ -381,6 +393,10 @@ class TestResultsPublicationRegistration(unittest.TestCase):
         self.assertEqual(reports[0].getContainedSamples(), [sample, second_sample])
         self.assertEqual(saved_sheet['A5'].value, second_sample.getId())
         workflow.doActionFor(sample, 'publish')
+        status_field = sample.Schema().getField('TATStatus')
+        self.assertEqual(status_field.get(sample), 'Late')
+        status_field.set(sample, '')
+        self.assertEqual(header.get_field_info('TATStatus')['html'], 'Late')
         refresh_xlsx(reports[0])
         self.assertEqual(reports[0].xlsx.filename, filename)
         data = reports[0].xlsx.data
@@ -393,9 +409,9 @@ class TestResultsPublicationRegistration(unittest.TestCase):
         self.assertTrue(sheet['K1'].value)
         self.assertEqual(sheet['E1'].value, api.get_id(reports[0]))
         self.assertEqual(sheet['N1'].value, filename)
-        self.assertEqual(sheet['N4'].value, 8.0)
+        self.assertEqual(sheet['N4'].value, 0.5)
         self.assertAlmostEqual(sheet['O4'].value, 1.0, places=2)
-        self.assertEqual(sheet['P4'].value, 'On Time')
+        self.assertEqual(sheet['P4'].value, 'Late')
         self.assertIsNone(sheet['Q4'].value)
         from bika.mining.browser.resultsxlsx import XLSXDownloadView
         downloaded = []
