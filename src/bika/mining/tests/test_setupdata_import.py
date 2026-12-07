@@ -17,10 +17,25 @@ class Record(object):
         pass
 
 
+def setup_search(test, records):
+    test.addCleanup(setattr, setupdata.api, "search", setupdata.api.search)
+
+    def search(query, catalog):
+        test.assertEqual(catalog, setupdata.SETUP_CATALOG)
+        test.assertEqual(query["path"]["depth"], 1)
+        path = query["path"]["query"]
+        return [Record(getObject=lambda obj=obj: obj)
+                for obj in records[path]
+                if obj.portal_type == query["portal_type"]]
+
+    setupdata.api.search = search
+
+
 class TestMatrixReferenceImport(unittest.TestCase):
     def setUp(self):
         self.created = []
-        folder = Record(objectValues=lambda portal_type: self.created)
+        folder = Record(getPhysicalPath=lambda: ("", "site", "setup", "matrixreferences"))
+        setup_search(self, {"/site/setup/matrixreferences": self.created})
         self.importer = setupdata.Matrix_References(None)
         self.importer.context = Record(setup=Record(matrixreferences=folder))
         self.importer.lsd = Record(deferred=[])
@@ -30,7 +45,7 @@ class TestMatrixReferenceImport(unittest.TestCase):
 
         def create(folder, portal_type, **values):
             self.assertIs(folder, self.importer.context.setup.matrixreferences)
-            obj = Record(**values)
+            obj = Record(portal_type=portal_type, **values)
             self.created.append(obj)
             return obj
 
@@ -133,3 +148,73 @@ class TestMatrixReferenceImport(unittest.TestCase):
         self.importer(self.importer.lsd, workbook, "bika.mining", "Lotus")
         self.assertEqual(len(self.created), len(expected))
         self.assertEqual(len(deferred), expected_references)
+
+
+class TestSampleTemplateUpdates(unittest.TestCase):
+    def setUp(self):
+        self.matrix = Record(title="SM-07", portal_type="MatrixReference")
+        self.template = Record(title="SM-07", portal_type="SampleTemplate",
+                               matrix_reference=None, target_tat=6)
+        self.templates = [self.template]
+        self.matrices = [self.matrix]
+        setup_search(self, {
+            "/site/setup/sampletemplates": self.templates,
+            "/site/setup/matrixreferences": self.matrices,
+        })
+        self.setup = Record(
+            sampletemplates=Record(
+                getPhysicalPath=lambda: ("", "site", "setup", "sampletemplates")),
+            matrixreferences=Record(
+                getPhysicalPath=lambda: ("", "site", "setup", "matrixreferences")),
+        )
+        self.get_setup = setupdata.api.get_senaite_setup
+        self.schema = setupdata.IMiningSampleTemplate
+        setupdata.api.get_senaite_setup = lambda: self.setup
+        setupdata.IMiningSampleTemplate = {"matrix_reference": Record(
+            get=lambda template: template.matrix_reference,
+            set=lambda template, matrix: setattr(template, "matrix_reference", matrix),
+        )}
+        self.addCleanup(setattr, setupdata.api, "get_senaite_setup", self.get_setup)
+        self.addCleanup(setattr, setupdata, "IMiningSampleTemplate", self.schema)
+
+    def run_import(self, rows):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = setupdata.TEMPLATE_UPDATE_SHEET
+        headings = ["Sample Template", "Matrix Reference", "Target TAT (h)"]
+        sheet.append(headings)
+        sheet.append([sheet.title])
+        sheet.append(headings)
+        for row in rows:
+            sheet.append(row)
+        importer = setupdata.Import_to_Sample_Templates(None)
+        importer(Record(context=None), workbook, "bika.mining", "test")
+
+    def test_sets_reference_and_preserves_blank_target(self):
+        self.run_import([[" sm-07 ", "SM-07", None]])
+        self.assertIs(self.template.matrix_reference, self.matrix)
+        self.assertEqual(self.template.target_tat, 6)
+        self.run_import([["SM-07", "SM-07", 0]])
+        self.assertEqual(self.template.target_tat, 0)
+        self.template.reindexObject = lambda: self.fail("Unchanged template reindexed")
+        self.run_import([["SM-07", "SM-07", 0]])
+
+    def test_rejects_duplicate_workbook_rows_before_writing(self):
+        with self.assertRaisesRegexp(ValueError, "Row 5: duplicate template"):
+            self.run_import([["SM-07", "SM-07", 1], ["sm-07", "SM-07", 2]])
+        self.assertIsNone(self.template.matrix_reference)
+        self.assertEqual(self.template.target_tat, 6)
+
+    def test_reports_ambiguous_templates_and_missing_references(self):
+        self.templates.append(Record(title="sm-07", portal_type="SampleTemplate"))
+        with self.assertRaisesRegexp(ValueError, "found 2"):
+            self.run_import([["SM-07", "Unknown", 1]])
+        self.assertIsNone(self.template.matrix_reference)
+
+    def test_skips_lookup_tab_in_template_update_workbook(self):
+        workbook = Workbook()
+        workbook.active.title = "Matrix References"
+        workbook.create_sheet(setupdata.TEMPLATE_UPDATE_SHEET)
+        importer = setupdata.Matrix_References(None)
+        importer.Import = lambda: self.fail("Lookup tab was imported")
+        importer(Record(context=None), workbook, "bika.mining", "test")

@@ -44,6 +44,10 @@
       factory=".overrides.setupdata.Matrix_References"
       provides="bika.lims.interfaces.ISetupDataImporter"
       for="Products.CMFPlone.interfaces.IPloneSiteRoot" />
+  <adapter name="Import_to_Sample_Templates"
+      factory=".overrides.setupdata.Import_to_Sample_Templates"
+      provides="bika.lims.interfaces.ISetupDataImporter"
+      for="Products.CMFPlone.interfaces.IPloneSiteRoot" />
   <browser:page for="bika.mining.interfaces.IMatrixReferences"
       name="view" class=".matrixreferences.MatrixReferencesView"
       permission="senaite.core.permissions.ManageBika"
