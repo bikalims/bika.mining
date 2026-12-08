@@ -19,6 +19,9 @@ class SamplesListingViewAdapter(object):
     def before_render(self):
         if not is_installed():
             return
+        if "getAnalysesKeywords" in self.listing.columns:
+            self.listing.columns["getAnalysesKeywords"]["alt"] = _(
+                u"Analysis Service titles for the sample and its partitions")
         self.listing.columns["MatrixReference"] = {
             "title": _(u"Matrix Reference"), "toggle": True}
         for state in self.listing.review_states:
@@ -39,6 +42,18 @@ class SamplesListingViewAdapter(object):
         if not is_installed():
             return item
         sample = api.get_object(obj)
+        if "getAnalysesKeywords" in item:
+            titles = []
+            containers = [sample]
+            containers.extend(sample.getDescendants(all_descendants=True))
+            for container in containers:
+                for analysis in container.objectValues(spec="Analysis"):
+                    service = analysis.getAnalysisService()
+                    titles.append(api.safe_unicode(
+                        api.get_title(service if service is not None
+                                      else analysis)))
+            item["getAnalysesKeywords"] = u", ".join(sorted(titles))
+            item.get("replace", {}).pop("getAnalysesKeywords", None)
         field = sample.Schema().getField("MatrixReference")
         matrix = field.get(sample) if field is not None else None
         item["MatrixReference"] = (
