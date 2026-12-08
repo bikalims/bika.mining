@@ -135,20 +135,34 @@ class TestSampleTAT(unittest.TestCase):
         sample = Sample(None)
         partition = Sample(None)
         sample.getDescendants = lambda all_descendants: [partition]
-        listing = type("Listing", (), {"str_date": lambda self, date: ""})()
+        class Listing(object):
+            def str_date(self, date):
+                return ""
+
+            def get_active_keywords(self):
+                return ["Fe2"]
+
+            def get_keyword_filter_url(self, keyword):
+                return "?filter=" + keyword
+
+        listing = Listing()
         adapter = samples.SamplesListingViewAdapter(listing, None)
         column = "getAnalysesKeywords"
         item = {column: "Fe", "replace": {column: "<a>Fe</a>"}}
 
         class Analysis(object):
-            def __init__(self, title):
+            def __init__(self, title, keyword):
                 self.title = title
+                self.keyword = keyword
 
             def getAnalysisService(self):
                 return self
 
-        sample.objectValues = lambda spec: [Analysis("Iron (II)")]
-        partition.objectValues = lambda spec: [Analysis("Iron (III)")]
+            def getKeyword(self):
+                return self.keyword
+
+        sample.objectValues = lambda spec: [Analysis("Iron (II)", "Fe2")]
+        partition.objectValues = lambda spec: [Analysis("Iron & salts", "Fe")]
         installed = samples.is_installed
         get_object = samples.api.get_object
         get_title = samples.api.get_title
@@ -159,8 +173,13 @@ class TestSampleTAT(unittest.TestCase):
             samples.api.get_title = lambda obj: obj.title
             samples.api.get_workflow_status_of = lambda obj: "sample_received"
             adapter.folder_item(sample, item, 0)
-            self.assertEqual(item[column], u"Iron (II), Iron (III)")
-            self.assertNotIn(column, item["replace"])
+            self.assertEqual(item[column], u"Iron & salts, Iron (II)")
+            links = item["replace"][column]
+            self.assertIn('href="?filter=Fe"', links)
+            self.assertIn('href="?filter=Fe2" class="analysis-keyword-filter active"',
+                          links)
+            self.assertIn('>Iron &amp; salts</a>, <a ', links)
+            self.assertIn('>Iron (II)</a>', links)
         finally:
             samples.is_installed = installed
             samples.api.get_object = get_object

@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from cgi import escape as html_escape
+
 from bika.lims import api
 from bika.lims.utils import get_link_for
 from bika.mining import _
@@ -43,17 +45,22 @@ class SamplesListingViewAdapter(object):
             return item
         sample = api.get_object(obj)
         if "getAnalysesKeywords" in item:
-            titles = []
+            analyses = []
             containers = [sample]
             containers.extend(sample.getDescendants(all_descendants=True))
             for container in containers:
                 for analysis in container.objectValues(spec="Analysis"):
                     service = analysis.getAnalysisService()
-                    titles.append(api.safe_unicode(
-                        api.get_title(service if service is not None
-                                      else analysis)))
-            item["getAnalysesKeywords"] = u", ".join(sorted(titles))
-            item.get("replace", {}).pop("getAnalysesKeywords", None)
+                    title = api.safe_unicode(api.get_title(
+                        service if service is not None else analysis))
+                    analyses.append((title, analysis.getKeyword()))
+            analyses.sort(key=lambda entry: entry[0])
+            item["getAnalysesKeywords"] = u", ".join(
+                title for title, keyword in analyses)
+            active_keywords = self.listing.get_active_keywords()
+            item.setdefault("replace", {})["getAnalysesKeywords"] = u", ".join(
+                self.analysis_filter_link(title, keyword, active_keywords)
+                for title, keyword in analyses)
         field = sample.Schema().getField("MatrixReference")
         matrix = field.get(sample) if field is not None else None
         item["MatrixReference"] = (
@@ -74,3 +81,19 @@ class SamplesListingViewAdapter(object):
                 translate(core_message("Late Analyses")),
                 translate(_(u"Late Sample")))
         return item
+
+    def analysis_filter_link(self, title, keyword, active_keywords):
+        label = html_escape(title)
+        if not keyword:
+            return label
+        href = html_escape(self.listing.get_keyword_filter_url(keyword),
+                           quote=True)
+        active = keyword in active_keywords
+        tooltip = (core_message("Remove this analysis from the filter")
+                   if active else core_message("Filter samples by this analysis"))
+        return (
+            u'<a href="{href}" class="analysis-keyword-filter{active}" '
+            u'title="{tooltip}" style="{style}">{label}</a>'
+        ).format(href=href, active=" active" if active else "",
+                 tooltip=html_escape(translate(tooltip), quote=True),
+                 style="font-weight:bold" if active else "", label=label)
