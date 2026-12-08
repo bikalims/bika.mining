@@ -20,6 +20,7 @@ class SetupLookupView(ListingView):
         self.catalog = "senaite_catalog_setup"
         self.contentFilter = {
             "portal_type": self.item_type, "sort_on": "sortable_title",
+            "sort_order": "ascending",
             "path": {"query": api.get_path(context), "depth": 1},
         }
         self.context_actions = {_(u"Add"): {
