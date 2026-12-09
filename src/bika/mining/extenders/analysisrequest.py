@@ -37,6 +37,11 @@ def reference_field(name, portal_type, label, description):
     )
 
 
+MATRIX_REFERENCE_FIELD = reference_field(
+    "MatrixReference", "MatrixReference", u"Matrix Reference",
+    u"Select the plant matrix reference for this sample.")
+
+
 def validate_target_tat(value):
     """Allow blank targets; reject negative and non-finite hours."""
     if value in (None, ""):
@@ -72,8 +77,7 @@ class AnalysisRequestSchemaExtender(object):
     layer = IBikaMiningLayer
 
     fields = [
-        reference_field("MatrixReference", "MatrixReference", u"Matrix Reference",
-                        u"Select the plant matrix reference for this sample."),
+        MATRIX_REFERENCE_FIELD,
         reference_field("Shift", "Shift", u"Shift",
                         u"Select the shift during which the sample was taken."),
         reference_field("Classification", "Classification", u"Classification",

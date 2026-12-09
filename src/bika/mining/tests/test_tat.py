@@ -3,7 +3,7 @@ import unittest
 from DateTime import DateTime
 from bika.mining import tat, events
 from bika.mining.browser import samples
-from bika.mining import setuphandlers
+from bika.mining.upgrade.v1003 import upgrade as upgrade_sample_tat
 
 
 class Field(object):
@@ -219,7 +219,7 @@ class TestSampleTAT(unittest.TestCase):
             tat.api.get_object = lambda obj: obj
             tat.api.get_workflow_status_of = lambda obj: (
                 "published" if obj is published else "sample_received")
-            setuphandlers.upgrade_sample_tat(None)
+            upgrade_sample_tat(None)
             self.assertEqual(published.fields["TAT"].value, 12)
             self.assertEqual(published.fields["TATStatus"].value, "Late")
             self.assertIsNone(pending.fields["TAT"].value)

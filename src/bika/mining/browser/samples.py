@@ -5,6 +5,7 @@ from bika.lims import api
 from bika.lims.utils import get_link
 from bika.lims.utils import get_link_for
 from bika.mining import _
+from bika.mining.catalog.matrixreference import MATRIX_REFERENCE_SORT_INDEX
 from bika.mining.config import is_installed
 from bika.mining.tat import display_tat, target_hours
 from senaite.app.listing.interfaces import IListingViewAdapter
@@ -29,7 +30,8 @@ class SamplesListingViewAdapter(object):
             self.listing.columns["getAnalysesKeywords"]["alt"] = _(
                 u"Analysis Service titles for the sample and its partitions")
         self.listing.columns["MatrixReference"] = {
-            "title": _(u"Matrix Reference"), "toggle": True}
+            "title": _(u"Matrix Reference"), "toggle": True,
+            "index": MATRIX_REFERENCE_SORT_INDEX}
         for state in self.listing.review_states:
             columns = state["columns"]
             if "MatrixReference" not in columns:

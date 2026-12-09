@@ -1,0 +1,1 @@
+"""Mining profile upgrades."""

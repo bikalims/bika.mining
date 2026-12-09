@@ -15,6 +15,7 @@
   <!--<includeDependencies package="." />-->
 
   <include package=".browser" />
+  <include package=".catalog" />
   <include package=".extenders" />
   <adapter for="zope.interface.Interface"
       provides="senaite.core.interfaces.IIdServerVariables"
@@ -72,35 +73,6 @@
       name="bika.mining-hiddenprofiles"
       />
 
-  <!-- -*- extra stuff goes here -*- -->
-  <genericsetup:upgradeStep title="Install mining sample attributes"
-      description="Add mining lookup tables and template defaults"
-      source="1000" destination="1001" profile="bika.mining:default"
-      handler=".setuphandlers.upgrade" />
-
-  <genericsetup:upgradeStep title="Move mining lookup folders to SENAITE setup"
-      description="Preserve existing mining records in the new setup folder"
-      source="1001" destination="1002" profile="bika.mining:default"
-      handler=".setuphandlers.setup_mining_folders" />
-
-  <genericsetup:upgradeStep title="Apply Sample target turnaround times"
-      description="Refresh Sample due dates and published turnaround values"
-      source="1002" destination="1003" profile="bika.mining:default"
-      handler=".setuphandlers.upgrade_sample_tat" />
-
-  <genericsetup:upgradeStep title="Configure mining XLSX filenames"
-      description="Use ResultsReport ID Server formatting for results workbooks"
-      source="1003" destination="1004" profile="bika.mining:default"
-      handler=".idserver.setup_xlsx_format" />
-
-  <genericsetup:upgradeStep title="Configure mining Sampling Methods"
-      description="Reuse Sampling Deviations for Grab, Composite and Profile/Inventory"
-      source="1004" destination="1005" profile="bika.mining:default"
-      handler=".setuphandlers.setup_sampling_methods" />
-
-  <genericsetup:upgradeStep title="Use Sampling Method on mining templates"
-      description="Replace the Composite option with a Sampling Method lookup"
-      source="1005" destination="1006" profile="bika.mining:default"
-      handler=".setuphandlers.setup_template_sampling_method" />
+  <include package=".upgrade" />
 
 </configure>

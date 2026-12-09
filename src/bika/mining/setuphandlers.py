@@ -1,6 +1,15 @@
 # -*- coding: utf-8 -*-
+from bika.lims import api
+from bika.mining.catalog.matrixreference import MATRIX_REFERENCE_SORT_INDEX
 from Products.CMFPlone.interfaces import INonInstallable
+from senaite.core.catalog import SAMPLE_CATALOG
+from senaite.core.setuphandlers import setup_other_catalogs
 from zope.interface import implementer
+
+
+INDEXES = [
+    (SAMPLE_CATALOG, MATRIX_REFERENCE_SORT_INDEX, "", "FieldIndex"),
+]
 
 
 @implementer(INonInstallable)
@@ -20,6 +29,12 @@ def post_install(context):
     setup_xlsx_format()
     setup_sampling_methods()
     setup_template_sampling_method()
+    setup_catalogs()
+
+
+def setup_catalogs(context=None):
+    """Install and backfill the mining catalog indexes."""
+    setup_other_catalogs(api.get_portal(), indexes=INDEXES, columns=[])
 
 
 def setup_template_sampling_method(context=None):
@@ -92,34 +107,8 @@ def migrate_setup_folders(items):
     add_dexterity_items(setup, items)
 
 
-def upgrade(context):
-    """Apply new definitions without purging existing setup records."""
-    context.runImportStepFromProfile("profile-bika.mining:default", "rolemap")
-    context.runImportStepFromProfile("profile-bika.mining:default", "typeinfo")
-    context.runImportStepFromProfile("profile-bika.mining:default", "workflow")
-    post_install(context)
-
-
 def uninstall(context):
     """Uninstall script"""
-    # Do something at the end of the uninstallation of this package.
-
-
-def upgrade_sample_tat(context):
-    """Refresh Sample deadlines and backfill published turnaround values."""
-    from bika.lims import api
-    from bika.mining.events import tat_status
-    from bika.mining.tat import elapsed_hours, target_hours
-    for brain in api.search({"portal_type": "AnalysisRequest"}):
-        sample = api.get_object(brain)
-        if api.get_workflow_status_of(sample) == "published":
-            received = sample.getDateReceived()
-            published = sample.getDatePublished()
-            for name, value in (
-                ("TAT", elapsed_hours(received, published)),
-                ("TATStatus", tat_status(target_hours(sample), received, published)),
-            ):
-                field = sample.Schema().getField(name)
-                if field is not None:
-                    field.set(sample, value)
-        sample.reindexObject(idxs=["getDueDate"])
+    catalog = api.get_tool(SAMPLE_CATALOG)
+    if MATRIX_REFERENCE_SORT_INDEX in catalog.indexes():
+        catalog.delIndex(MATRIX_REFERENCE_SORT_INDEX)

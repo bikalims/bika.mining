@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 from bika.lims import api
+from bika.mining.catalog.matrixreference import MATRIX_REFERENCE_SORT_INDEX
 from bika.mining.extenders.sampletemplate import IMiningSampleTemplate
 from bika.mining.extenders.sampletemplate import get_template_reference
-from senaite.core.content.sampletemplate import ISampleTemplateSchema
-from bika.mining.tat import elapsed_hours
 from bika.mining.tat import classify_tat
+from bika.mining.tat import elapsed_hours
+from senaite.core.content.sampletemplate import ISampleTemplateSchema
 
 
 def prioritize_mining_layer(site, event):
@@ -80,7 +81,7 @@ def initialize_sample(sample, event):
         if matrix.target_tat is not None:
             target_field.set(sample, matrix.target_tat)
     # Creation subscribers may run after the initial catalog indexing.
-    sample.reindexObject(idxs=["getDueDate"])
+    sample.reindexObject(idxs=["getDueDate", MATRIX_REFERENCE_SORT_INDEX])
 
 
 def tat_status(hours, received, published):

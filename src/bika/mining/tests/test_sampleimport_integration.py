@@ -6,14 +6,17 @@ import Products.DataGridField
 import senaite.sampleimporter
 from bika.lims import api
 from bika.lims.interfaces import IClient
+from bika.mining.catalog.matrixreference import MATRIX_REFERENCE_SORT_INDEX
 from bika.mining.interfaces import IBikaMiningLayer
 from bika.mining.testing import BikaMiningLayer
 from plone.app.testing import IntegrationTesting, TEST_USER_ID, applyProfile, setRoles
 from plone.testing import z2
+from senaite.core.catalog import SAMPLE_CATALOG
 from senaite.sampleimporter.content.sampleimport import SampleImport, SampleData
 from senaite.sampleimporter.interfaces import ISenaiteSampleImporterLayer
 from zope.component import queryMultiAdapter
-from zope.interface import alsoProvides
+from zope.interface import alsoProvides, noLongerProvides
+from zope.lifecycleevent import modified
 
 
 class SampleImportLayer(BikaMiningLayer):
@@ -56,9 +59,13 @@ class TestSampleImportIntegration(unittest.TestCase):
                              'AnalysisService', title='Assay', Keyword='ASY')
         point = api.create(setup.samplepoints, 'SamplePoint', title=u'Mill')
         templates = []
-        for name in (u'SM-01', u'SM-03'):
+        for name, reference in ((u'SM-01', u'SM-06.4'),
+                                (u'SM-03', u'sm-06.2')):
             template = api.create(setup.sampletemplates, 'SampleTemplate',
                                   title=name)
+            matrix = api.create(setup.matrixreferences, 'MatrixReference',
+                                title=reference)
+            template.matrix_reference = [api.get_uid(matrix)]
             template.setSampleType(sampletype)
             template.setSamplePoint(point)
             template.setServices([{'uid': api.get_uid(service)}])
@@ -84,6 +91,24 @@ class TestSampleImportIntegration(unittest.TestCase):
             self.assertEqual(sample.getSamplePoint(), point)
             self.assertEqual(sample.Schema()['TargetTAT'].get(sample), target)
             self.assertEqual(len(sample.getAnalyses()), 1)
+
+        matrix = samples['FIRST'].Schema()['MatrixReference'].get(
+            samples['FIRST'])
+        noLongerProvides(request, IBikaMiningLayer)
+        catalog = api.get_tool(SAMPLE_CATALOG)
+        first, second = [api.get_uid(samples[name])
+                         for name in ('FIRST', 'SECOND')]
+        query = {'UID': [first, second], 'sort_on': MATRIX_REFERENCE_SORT_INDEX}
+        self.assertEqual([brain.UID for brain in catalog(query)],
+                         [second, first])
+        query['sort_order'] = 'descending'
+        self.assertEqual([brain.UID for brain in catalog(query)],
+                         [first, second])
+        matrix.title = u'SM-06.1'
+        modified(matrix)
+        query['sort_order'] = 'ascending'
+        self.assertEqual([brain.UID for brain in catalog(query)],
+                         [first, second])
 
     def test_registered_modifier_extends_instance_schema_only(self):
         sampleimport = SampleImport('test-import').__of__(self.layer['portal'])
