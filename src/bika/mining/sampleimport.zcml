@@ -24,6 +24,14 @@
       replacement=".sampleimport.validate_against_schema"
       ignoreOriginal="True" />
 
+  <browser:viewlet
+      name="bika.mining.sampleimport.view.columns"
+      for="senaite.sampleimporter.interfaces.ISampleImport"
+      layer=".interfaces.IBikaMiningLayer"
+      manager="plone.app.layout.viewlets.interfaces.IHtmlHead"
+      template="browser/templates/sampleimport_view_columns.pt"
+      permission="zope2.View" />
+
   <browser:page for="bika.lims.interfaces.IClient"
       name="sampleimport_add"
       class=".browser.sampleimport.MiningSampleImportAddView"

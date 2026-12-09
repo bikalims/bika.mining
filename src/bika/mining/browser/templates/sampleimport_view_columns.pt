@@ -1,0 +1,6 @@
+<style>
+  /* The DataGridField widget stylesheet is not loaded on the read-only view. */
+  .datagridwidget-table-view .dgw-hidden-column {
+    display: none;
+  }
+</style>
