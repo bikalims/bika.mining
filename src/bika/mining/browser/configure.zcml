@@ -36,6 +36,10 @@
                    zope.interface.Interface"
       provides="senaite.app.listing.interfaces.IListingViewAdapter"
       factory=".samples.SamplesListingViewAdapter" />
+  <subscriber for="bika.lims.browser.batchfolder.BatchFolderContentsView
+                   zope.interface.Interface"
+      provides="senaite.app.listing.interfaces.IListingViewAdapter"
+      factory=".samples.BatchesListingViewAdapter" />
   <subscriber for="senaite.core.browser.controlpanel.sampletemplates.view.SampleTemplatesView
                    zope.interface.Interface"
       provides="senaite.app.listing.interfaces.IListingViewAdapter"

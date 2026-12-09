@@ -2,6 +2,7 @@
 from cgi import escape as html_escape
 
 from bika.lims import api
+from bika.lims.utils import get_link
 from bika.lims.utils import get_link_for
 from bika.mining import _
 from bika.mining.config import is_installed
@@ -14,6 +15,9 @@ from zope.interface import implementer
 
 @implementer(IListingViewAdapter)
 class SamplesListingViewAdapter(object):
+    # Apply the Client Batch ID after the add-on that supplies the column.
+    priority_order = 1100
+
     def __init__(self, listing, context):
         self.listing = listing
         self.context = context
@@ -44,6 +48,19 @@ class SamplesListingViewAdapter(object):
         if not is_installed():
             return item
         sample = api.get_object(obj)
+        client_sample_id = item.get("getClientSampleID")
+        if client_sample_id:
+            item["replace"]["getClientSampleID"] = get_link_for(
+                sample, value=html_escape(api.safe_unicode(client_sample_id)))
+
+        if "ClientBatchID" in item:
+            batch = sample.getBatch()
+            client_batch_id = batch.getClientBatchID() if batch else None
+            if client_batch_id:
+                item["ClientBatchID"] = client_batch_id
+                item["replace"]["ClientBatchID"] = get_client_batch_link(
+                    batch, client_batch_id)
+
         if "getAnalysesKeywords" in item:
             analyses = []
             containers = [sample]
@@ -97,3 +114,24 @@ class SamplesListingViewAdapter(object):
         ).format(href=href, active=" active" if active else "",
                  tooltip=html_escape(translate(tooltip), quote=True),
                  style="font-weight:bold" if active else "", label=label)
+
+
+def get_client_batch_link(batch, client_batch_id):
+    url = "{}/analysisrequests".format(api.get_url(batch))
+    return get_link(url, value=html_escape(api.safe_unicode(client_batch_id)))
+
+
+@implementer(IListingViewAdapter)
+class BatchesListingViewAdapter(object):
+    def __init__(self, listing, context):
+        pass
+
+    def before_render(self):
+        pass
+
+    def folder_item(self, obj, item, index):
+        client_batch_id = item.get("ClientBatchID")
+        if is_installed() and client_batch_id:
+            item["replace"]["ClientBatchID"] = get_client_batch_link(
+                obj, client_batch_id)
+        return item
