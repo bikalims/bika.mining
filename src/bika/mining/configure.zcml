@@ -35,7 +35,7 @@
       provides="bika.lims.interfaces.IAddSampleObjectInfo"
       factory=".adapters.SampleTemplateInfo" />
   <subscriber for="bika.lims.interfaces.IAnalysisRequest
-                   zope.lifecycleevent.interfaces.IObjectAddedEvent"
+                   Products.Archetypes.interfaces.IObjectInitializedEvent"
       handler=".events.initialize_sample" />
   <subscriber for="senaite.core.interfaces.ISampleTemplate
                    zope.lifecycleevent.interfaces.IObjectAddedEvent"

@@ -6,10 +6,8 @@ from io import BytesIO
 from copy import copy
 from openpyxl import load_workbook
 from bika.mining.resultsxlsx import TEMPLATE, render_results
-from senaite.core.tests.layers import BASE_LAYER_FIXTURE
-from plone.app.testing import PloneSandboxLayer, IntegrationTesting, applyProfile
-import bika.mining
 from bika.mining.interfaces import IBikaMiningLayer
+from bika.mining.testing import BIKA_MINING_INTEGRATION_TESTING
 from zope.interface import alsoProvides
 from zope.component import getMultiAdapter
 from bika.lims.interfaces import IClient
@@ -197,41 +195,8 @@ class TestResultsXLSX(unittest.TestCase):
                         self.assertEqual(source.read(name), output.read(name))
 
 
-class ResultsPublicationLayer(PloneSandboxLayer):
-    defaultBases = (BASE_LAYER_FIXTURE,)
-
-    def setUpZope(self, app, configurationContext):
-        import bika.coa
-        import plone.restapi
-        import senaite.impress
-        self.loadZCML(package=plone.restapi)
-        self.loadZCML(package=senaite.impress)
-        self.loadZCML(package=bika.coa)
-        self.loadZCML(package=bika.mining)
-
-    def setUpPloneSite(self, portal):
-        # The SENAITE base fixture retains its earlier global registry.
-        # Rebase the test site so this layer's add-on registrations are visible.
-        from zope.component import getGlobalSiteManager
-        portal.getSiteManager().__bases__ = (getGlobalSiteManager(),)
-        from zope.component.hooks import setSite
-        setSite(portal)
-        applyProfile(portal, 'bika.mining:default')
-
-
-RESULTS_TESTING = IntegrationTesting(bases=(ResultsPublicationLayer(),),
-                                    name='MiningResults:Integration')
-
-
 class TestResultsPublicationRegistration(unittest.TestCase):
-    layer = RESULTS_TESTING
-
-    def setUp(self):
-        from zope.component.hooks import setSite
-        from zope.component import getGlobalSiteManager
-        self.layer['portal'].getSiteManager().__bases__ = (getGlobalSiteManager(),)
-        setSite(self.layer['portal'])
-        applyProfile(self.layer['portal'], 'bika.mining:default')
+    layer = BIKA_MINING_INTEGRATION_TESTING
 
     def test_mining_publish_and_download_routes(self):
         from senaite.impress.publishview import PublishView

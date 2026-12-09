@@ -5,14 +5,15 @@ from bika.lims import api
 from bika.lims.interfaces import IAddSampleObjectInfo
 from bika.mining.extenders.sampletemplate import IMiningSampleTemplate
 from bika.mining.interfaces import IBikaMiningLayer
-from bika.mining.tests.test_resultsxlsx import RESULTS_TESTING
+from bika.mining.testing import BIKA_MINING_INTEGRATION_TESTING
 from plone.app.testing import TEST_USER_ID, setRoles
+from plone.dexterity.schema import SCHEMA_CACHE
 from zope.component import getAdapter
 from zope.interface import Interface, alsoProvides
 
 
 class TestTemplateSamplingMethod(unittest.TestCase):
-    layer = RESULTS_TESTING
+    layer = BIKA_MINING_INTEGRATION_TESTING
 
     def setUp(self):
         portal = self.layer['portal']
@@ -80,9 +81,11 @@ class TestTemplateSamplingMethod(unittest.TestCase):
     def test_sample_copy_form_reads_template_without_behavior(self):
         fti = self.layer['portal'].portal_types['SampleTemplate']
         behaviors = fti.behaviors
+        self.addCleanup(SCHEMA_CACHE.invalidate, 'SampleTemplate')
         self.addCleanup(setattr, fti, 'behaviors', behaviors)
         fti.behaviors = tuple(name for name in behaviors
                               if name != 'bika.mining.sampletemplate')
+        SCHEMA_CACHE.invalidate('SampleTemplate')
         self.assertIsNone(IMiningSampleTemplate(self.template, None))
 
         adapter = getAdapter(self.template, IAddSampleObjectInfo,

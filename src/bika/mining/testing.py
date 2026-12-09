@@ -12,6 +12,7 @@ from zope.component import getGlobalSiteManager
 from zope.component.hooks import setSite
 
 import bika.mining
+import transaction
 
 
 class BikaMiningLayer(PloneSandboxLayer):
@@ -36,6 +37,7 @@ class BikaMiningLayer(PloneSandboxLayer):
         portal.getSiteManager().__bases__ = (getGlobalSiteManager(),)
         setSite(portal)
         applyProfile(portal, 'bika.mining:default')
+        transaction.commit()
 
 
 BIKA_MINING_FIXTURE = BikaMiningLayer()
