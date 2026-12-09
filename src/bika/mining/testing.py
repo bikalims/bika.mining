@@ -22,8 +22,12 @@ class BikaMiningLayer(PloneSandboxLayer):
         # Load any other ZCML that is required for your tests.
         # The z3c.autoinclude feature is disabled in the Plone fixture base
         # layer.
+        import bika.coa
         import plone.restapi
+        import senaite.impress
         self.loadZCML(package=plone.restapi)
+        self.loadZCML(package=senaite.impress)
+        self.loadZCML(package=bika.coa)
         self.loadZCML(package=bika.mining)
 
     def setUpPloneSite(self, portal):
