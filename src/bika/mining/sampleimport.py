@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Optional mining integration for senaite.sampleimporter."""
+from copy import copy
+
 from archetypes.schemaextender.interfaces import IBrowserLayerAwareExtender
 from archetypes.schemaextender.interfaces import ISchemaModifier
 from bika.lims import api
@@ -24,6 +26,11 @@ MINING_COLUMNS = (
     ('DrumBatch', 'Drum/Batch'),
     ('SamplingDeviation', 'Sampling Method'),
     ('TargetTAT', 'Target TAT (h)'),
+)
+
+HIDDEN_COLUMNS = (
+    'PublicationSpecification', 'SampleCondition', 'SampleContainer',
+    'Profiles',
 )
 
 
@@ -52,6 +59,10 @@ class SampleImportSchemaModifier(object):
     def fiddle(self, schema):
         # Copy the field and widget before modifying shared importer schema.
         field = schema['SampleData'].copy()
+        for name in HIDDEN_COLUMNS:
+            column = copy(field.widget.columns[name])
+            column.visible = False
+            field.widget.columns[name] = column
         columns = list(field.columns)
         position = columns.index('SampleType') + 1
         for name, label in MINING_COLUMNS:

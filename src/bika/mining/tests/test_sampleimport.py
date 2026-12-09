@@ -187,6 +187,10 @@ class TestMiningValues(unittest.TestCase):
         modifier.fiddle(schema)
         for name, label in integration.MINING_COLUMNS:
             self.assertEqual(schema['SampleData'].columns.count(name), 1)
+        for name in integration.HIDDEN_COLUMNS:
+            self.assertIn(name, schema['SampleData'].columns)
+            self.assertFalse(schema['SampleData'].widget.columns[name].visible)
+            self.assertTrue(field.widget.columns[name].visible)
         self.assertEqual(field.columns, columns)
         self.assertEqual(field.widget.columns, widgets)
         self.assertNotIn('TargetTAT', field.columns)
