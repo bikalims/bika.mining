@@ -25,6 +25,12 @@
       ignoreOriginal="True" />
 
   <browser:page for="bika.lims.interfaces.IClient"
+      name="sampleimport_add"
+      class=".browser.sampleimport.MiningSampleImportAddView"
+      permission="senaite.core.permissions.ManageAnalysisRequests"
+      layer=".interfaces.IBikaMiningLayer" />
+
+  <browser:page for="bika.lims.interfaces.IClient"
       name="sampleimport_template"
       class=".browser.sampleimport.SampleImportTemplateView"
       permission="senaite.core.permissions.ManageAnalysisRequests"

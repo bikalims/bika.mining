@@ -149,11 +149,32 @@ class TestMiningValues(unittest.TestCase):
         rows = list(csv.reader(StringIO(data)))
         self.assertEqual(rows[1][1:3], ['Mining, Client', 'MC'])
         for name in ('MatrixReference', 'Shift', 'Classification',
-                     'DrumBatch', 'Sampling Method', 'TargetTAT', 'Au', 'Fe'):
+                     'DrumBatch', 'Sampling Method', 'Sample Template',
+                     'TargetTAT', 'Au', 'Fe'):
             self.assertIn(name, rows[3])
         self.assertNotIn('TATStatus', rows[3])
         self.assertEqual(len(rows[3]), len(rows[4]))
 
+    def test_workbook_import_sheet_preserves_dates_times_and_zero(self):
+        import csv
+        from datetime import datetime, time
+        from io import BytesIO
+        from openpyxl import Workbook
+        from bika.mining.browser.sampleimport import workbook_csv
+
+        workbook = Workbook()
+        workbook.active.title = 'Lookups'
+        workbook.active.append(['Ignore this sheet'])
+        sheet = workbook.create_sheet('Import')
+        sheet.append(['Samples', 'DateSampled', 'TimeSampled',
+                      'Sample Template', 'TargetTAT'])
+        sheet.append(['Sample 1', datetime(2026, 11, 30), time(10),
+                      u'SM-01', 0])
+        upload = BytesIO()
+        workbook.save(upload)
+        rows = list(csv.reader(workbook_csv(upload)))
+        self.assertEqual(rows[1], ['Sample 1', '2026-11-30', '10:00:00',
+                                  'SM-01', '0'])
 
     def test_modifier_keeps_upstream_schema_unchanged(self):
         from Products.Archetypes.atapi import Schema

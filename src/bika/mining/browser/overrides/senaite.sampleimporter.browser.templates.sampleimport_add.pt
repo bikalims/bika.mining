@@ -20,8 +20,10 @@
     <p><a tal:attributes="href string:${here/absolute_url}/sampleimport_template"
           >Download sample import spreadsheet (CSV)</a></p>
     <p>
-        Fill in Contact with an existing client contact name and select analyses
-        by entering 1 in their keyword columns. Save the spreadsheet as CSV.
+        Enter an existing client contact name. Use one Sample Template title
+        per sample row to fill blank fields and select analyses. To add
+        analyses, enter 1 in their keyword columns.
+        Upload a CSV or an Excel workbook with a worksheet named Import.
     </p>
     <p>
         Mining sample columns: <code>MatrixReference</code>,
