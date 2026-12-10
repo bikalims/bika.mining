@@ -258,6 +258,41 @@ class TestResultsPublicationRegistration(unittest.TestCase):
         sheet = load_workbook(BytesIO(render_results([sample_row(sample)])))['Reporting']
         self.assertEqual(sheet['H4'].value, u'A 543')
 
+    def test_export_ignores_invalid_results_with_the_same_title(self):
+        from bika.lims import api
+        from bika.lims.utils.analysis import create_analysis
+        from bika.mining.browser.resultsxlsx import sample_row
+        from plone.app.testing import setRoles, TEST_USER_ID
+        from senaite.core.catalog import ANALYSIS_CATALOG
+
+        portal = self.layer['portal']
+        setRoles(portal, TEST_USER_ID, ['Manager'])
+        alsoProvides(self.layer['request'], IBikaMiningLayer)
+        client = api.create(portal.clients, 'Client', title=u'Retest test',
+                            ClientID='RETEST')
+        setup = api.get_senaite_setup()
+        sample_type = api.create(setup.sampletypes, 'SampleType',
+                                 title=u'Ore', Prefix='ORE')
+        sample = api.create(client, 'AnalysisRequest', SampleType=sample_type)
+        service = api.create(portal.bika_setup.bika_analysisservices,
+                             'AnalysisService', title=u'SO4 (mg/L)',
+                             Keyword='SO4')
+        workflow = api.get_tool('portal_workflow')
+        catalog = api.get_tool(ANALYSIS_CATALOG)
+        for state in ('retracted', 'rejected', 'cancelled', 'verified'):
+            analysis = create_analysis(sample, service)
+            analysis.setResult('0.5' if state == 'verified' else '12')
+            workflow_id = workflow.getChainFor(analysis)[0]
+            workflow.setStatusOf(workflow_id, analysis, {
+                'review_state': state, 'actor': TEST_USER_ID,
+            })
+            catalog.catalog_object(analysis)
+
+        self.assertEqual(len(sample.getAnalyses()), 4)
+        self.assertEqual(sample_row(sample)['results'], {
+            'SO4 (mg/L)': analysis.getFormattedResult(html=False),
+        })
+
     def test_publication_stores_xlsx_and_updates_sample_tat(self):
         from bika.lims import api
         from bika.mining.browser.resultsxlsx import MiningAjaxPublishView

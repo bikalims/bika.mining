@@ -206,6 +206,9 @@ def sample_row(sample):
     }
     results = {}
     for analysis in sample.getAnalyses(full_objects=True):
+        # Match the sample's Valid tab before checking for duplicate titles.
+        if api.get_review_status(analysis) in ("cancelled", "retracted", "rejected"):
+            continue
         if analysis.getHidden():
             continue
         if analysis.getResult() in (None, ""):
