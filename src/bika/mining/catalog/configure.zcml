@@ -8,4 +8,8 @@
                    zope.lifecycleevent.interfaces.IObjectModifiedEvent"
       handler=".matrixreference.reindex_matrix_reference_samples" />
 
+  <adapter name="mining_process_sequence" factory=".process.area_sequence" />
+  <adapter name="mining_process_sequence" factory=".process.point_sequence" />
+  <subscriber for="bika.mining.interfaces.IProcessArea zope.lifecycleevent.interfaces.IObjectModifiedEvent"
+      handler=".process.reindex_points" />
 </configure>

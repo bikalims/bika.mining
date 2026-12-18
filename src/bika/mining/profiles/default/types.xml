@@ -2,6 +2,8 @@
 <object name="portal_types">
   <object name="MatrixReference" meta_type="Dexterity FTI" />
   <object name="MatrixReferences" meta_type="Dexterity FTI" />
+  <object name="ProcessArea" meta_type="Dexterity FTI" />
+  <object name="ProcessAreas" meta_type="Dexterity FTI" />
   <object name="Shift" meta_type="Dexterity FTI" />
   <object name="Shifts" meta_type="Dexterity FTI" />
   <object name="Classification" meta_type="Dexterity FTI" />

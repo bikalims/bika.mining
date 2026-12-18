@@ -3,6 +3,8 @@ from collections import OrderedDict
 from bika.lims import api
 from bika.lims.utils import get_link_for
 from bika.mining import _
+from bika.mining.catalog.process import PROCESS_INDEX
+from bika.mining.permissions import AddProcessArea
 from bika.mining.permissions import AddMatrixReference, AddShift
 from bika.mining.permissions import AddClassification, AddDrumBatch
 from senaite.app.listing import ListingView
@@ -100,3 +102,24 @@ class DrumBatchesView(SetupLookupView):
     item_type = "DrumBatch"
     add_permission = AddDrumBatch
     heading = _(u"Drum/Batch")
+
+
+class ProcessAreasView(SetupLookupView):
+    item_type = "ProcessArea"
+    add_permission = AddProcessArea
+    heading = _(u"Process Areas")
+
+    def __init__(self, context, request):
+        super(ProcessAreasView, self).__init__(context, request)
+        self.contentFilter["sort_on"] = PROCESS_INDEX
+
+    def get_columns(self):
+        columns = super(ProcessAreasView, self).get_columns()
+        columns["process_order"] = {
+            "title": _(u"Process Order"), "index": PROCESS_INDEX}
+        return columns
+
+    def folderitem(self, obj, item, index):
+        item = super(ProcessAreasView, self).folderitem(obj, item, index)
+        item["process_order"] = api.get_object(obj).process_order
+        return item

@@ -38,4 +38,7 @@
       source="1006" destination="1007" profile="bika.mining:default"
       handler=".v1007.upgrade" />
 
+  <genericsetup:upgradeStep title="Add Process Areas and Sample Point sequence"
+      source="1007" destination="1008" profile="bika.mining:default"
+      handler=".v1008.upgrade" />
 </configure>

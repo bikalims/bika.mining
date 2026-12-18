@@ -39,3 +39,11 @@ class IDrumBatch(Interface):
 
 class IDrumBatches(Interface):
     """Drum/Batch setup folder."""
+
+
+class IProcessArea(Interface):
+    """Reporting group for sample points."""
+
+
+class IProcessAreas(Interface):
+    """Process Area setup folder."""

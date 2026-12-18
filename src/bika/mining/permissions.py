@@ -3,6 +3,8 @@
 
 AddMatrixReference = "bika.mining: Add MatrixReference"
 AddMatrixReferences = "bika.mining: Add MatrixReferences"
+AddProcessArea = "bika.mining: Add Process Area"
+AddProcessAreas = "bika.mining: Add Process Areas"
 AddShift = "bika.mining: Add Shift"
 AddShifts = "bika.mining: Add Shifts"
 AddClassification = "bika.mining: Add Classification"

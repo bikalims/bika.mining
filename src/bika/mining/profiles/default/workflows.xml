@@ -3,6 +3,8 @@
   <bindings>
     <type type_id="MatrixReference"><bound-workflow workflow_id="senaite_deactivable_type_workflow" /></type>
     <type type_id="MatrixReferences"></type>
+    <type type_id="ProcessArea"><bound-workflow workflow_id="senaite_deactivable_type_workflow" /></type>
+    <type type_id="ProcessAreas"></type>
     <type type_id="Shift"><bound-workflow workflow_id="senaite_deactivable_type_workflow" /></type>
     <type type_id="Shifts"></type>
     <type type_id="Classification"><bound-workflow workflow_id="senaite_deactivable_type_workflow" /></type>

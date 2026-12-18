@@ -3,6 +3,7 @@ from bika.lims.interfaces import IDeactivable
 from bika.mining import _
 from bika.mining.interfaces import IClassification, IClassifications
 from bika.mining.interfaces import IDrumBatch, IDrumBatches
+from bika.mining.interfaces import IProcessArea, IProcessAreas
 from bika.mining.interfaces import IShift, IShifts
 from bika.mining.content.matrixreference import SetupItem
 from plone.dexterity.content import Container
@@ -55,3 +56,19 @@ class Classifications(Container):
 @implementer(IDrumBatches, ILookupFolderSchema, IHideActionsMenu)
 class DrumBatches(Container):
     """Drum/Batch setup table."""
+
+
+class IProcessAreaSchema(model.Schema):
+    title = schema.TextLine(title=_(u"Title"))
+    description = schema.Text(title=_(u"Description"), required=False)
+    process_order = schema.Int(title=_(u"Process Order"), min=0, default=0)
+
+
+@implementer(IProcessArea, IProcessAreaSchema, IDeactivable)
+class ProcessArea(SetupItem):
+    """Ordered reporting group."""
+
+
+@implementer(IProcessAreas, ILookupFolderSchema, IHideActionsMenu)
+class ProcessAreas(Container):
+    """Process Area setup table."""

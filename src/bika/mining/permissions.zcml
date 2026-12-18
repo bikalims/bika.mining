@@ -6,6 +6,8 @@
   <configure zcml:condition="installed AccessControl.security">
     <permission id="bika.mining.AddMatrixReference" title="bika.mining: Add MatrixReference" />
     <permission id="bika.mining.AddMatrixReferences" title="bika.mining: Add MatrixReferences" />
+    <permission id="bika.mining.AddProcessArea" title="bika.mining: Add Process Area" />
+    <permission id="bika.mining.AddProcessAreas" title="bika.mining: Add Process Areas" />
     <permission id="bika.mining.AddShift" title="bika.mining: Add Shift" />
     <permission id="bika.mining.AddShifts" title="bika.mining: Add Shifts" />
     <permission id="bika.mining.AddClassification" title="bika.mining: Add Classification" />

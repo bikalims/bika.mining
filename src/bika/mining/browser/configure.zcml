@@ -56,6 +56,10 @@
       name="view" class=".matrixreferences.MatrixReferencesView"
       permission="senaite.core.permissions.ManageBika"
       layer="bika.mining.interfaces.IBikaMiningLayer" />
+  <browser:page for="bika.mining.interfaces.IProcessAreas"
+      name="view" class=".matrixreferences.ProcessAreasView"
+      permission="senaite.core.permissions.ManageBika"
+      layer="bika.mining.interfaces.IBikaMiningLayer" />
   <browser:page for="bika.mining.interfaces.IShifts"
       name="view" class=".matrixreferences.ShiftsView"
       permission="senaite.core.permissions.ManageBika"
@@ -83,4 +87,8 @@
       directory="static"
       />
 
+  <browser:page for="senaite.core.interfaces.ISamplePoints"
+      name="view" class=".samplepoints.MiningSamplePointsView"
+      permission="senaite.core.permissions.ManageBika"
+      layer="bika.mining.interfaces.IBikaMiningLayer" />
 </configure>

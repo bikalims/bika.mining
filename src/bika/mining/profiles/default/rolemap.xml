@@ -7,6 +7,12 @@
     <permission name="bika.mining: Add MatrixReferences" acquire="False">
       <role name="LabManager" /><role name="Manager" />
     </permission>
+    <permission name="bika.mining: Add Process Area" acquire="False">
+      <role name="LabManager" /><role name="Manager" />
+    </permission>
+    <permission name="bika.mining: Add Process Areas" acquire="False">
+      <role name="LabManager" /><role name="Manager" />
+    </permission>
     <permission name="bika.mining: Add Shift" acquire="False">
       <role name="LabManager" /><role name="Manager" />
     </permission>
