@@ -12,6 +12,39 @@ def number(raw):
     return None if isnan(value) or isinf(value) else value
 
 
+def point_labels(groups, spacing):
+    """Wrap horizontal labels within their share of the plot width."""
+    import cairocffi as cairo
+    pen = cairo.Context(cairo.ImageSurface(cairo.FORMAT_A8, 1, 1))
+    pen.select_font_face("sans-serif")
+    pen.set_font_size(13)
+    # Leave room for differences between browser and PDF font metrics.
+    available = spacing * .90 - 6
+    labels = []
+    for name, _ in groups:
+        lines = []
+        remaining = name.strip()
+        while pen.text_extents(remaining)[4] > available:
+            start, end = 1, len(remaining)
+            while start < end:
+                mid = (start + end + 1) // 2
+                if pen.text_extents(remaining[:mid])[4] <= available:
+                    start = mid
+                else:
+                    end = mid - 1
+            split = remaining.rfind(u" - ", 0, start + 1)
+            if split > 0:
+                split += 2
+            else:
+                split = remaining.rfind(u" ", 0, start + 1)
+            if split <= 0:
+                split = remaining.rfind(u"-", 0, start) + 1 or start
+            lines.append(remaining[:split].rstrip())
+            remaining = remaining[split:].lstrip()
+        labels.append(lines + [remaining])
+    return labels
+
+
 def chart(groups, services, unit, limits, printing=False):
     values = [r["value"] for _, rows in groups for r in rows
               if r["value"] is not None]
@@ -21,11 +54,15 @@ def chart(groups, services, unit, limits, printing=False):
     low, high = min(values), max(values)
     pad = (high - low) * .08 or abs(low) * .05 or 1
     low, high = low - pad, high + pad
+    diagonal = len(groups) > 6
     width = max(880, 130 + len(groups) * 85)
     left, right = 95, width - 35
     top, bottom = 85, 365
-    label_space = max(90, max(len(name) for name, _ in groups) * 5)
-    height = bottom + label_space + 40
+    if diagonal:
+        height = bottom + max(90, max(len(name) for name, _ in groups) * 6) + 40
+    else:
+        labels = point_labels(groups, float(right - left) / len(groups))
+        height = bottom + 16 * max(map(len, labels)) + 40
     colors = ["#1257a6", "#bc3e26"]
 
     def x(index):
@@ -59,8 +96,13 @@ def chart(groups, services, unit, limits, printing=False):
     line(left, bottom, right, bottom, "#627385")
     text(16, (top + bottom) / 2, unit or u"Result", "middle", -90)
     text((left + right) / 2, height - 9, u"Sample Points", "middle")
-    for j, (name, rows) in enumerate(groups):
-        text(x(j), bottom + 17, name, "end", -40)
+    if diagonal:
+        for j, (name, _) in enumerate(groups):
+            text(x(j), bottom + 17, name, "end", -40)
+    else:
+        for j, lines in enumerate(labels):
+            for k, label in enumerate(lines):
+                text(x(j), bottom + 20 + 16 * k, label, "middle")
     for i, service in enumerate(services):
         color = colors[i]
         pos = 23 + 26 * i

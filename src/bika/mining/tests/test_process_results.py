@@ -2,7 +2,7 @@
 import unittest
 from xml.etree import ElementTree
 
-from bika.mining.browser.processplot import chart, number
+from bika.mining.browser.processplot import chart, number, point_labels
 from bika.mining.browser.processresults import capture_dates, outside
 from bika.mining.browser.processresults import ProcessResults
 
@@ -72,3 +72,18 @@ class TestProcessResults(unittest.TestCase):
         self.assertEqual(set(view.points), {"p1", "p3"})
         self.assertEqual(view.selected, ["p1"])
         self.assertEqual(list(view.services), ["x"])
+
+    def test_point_label_angle_threshold(self):
+        names = [u"RIP", u"DEMO 05 - RIP inlet", u"ENV-LONGID1234567890"]
+        groups = [(name, [dict(series=0, value=1, sample="S", result="1")])
+                  for name in names * 5]
+        labels = point_labels(groups, 105)
+        self.assertEqual(labels[0], [u"RIP"])
+        self.assertEqual(labels[1], [u"DEMO 05 -", u"RIP inlet"])
+        self.assertEqual(u"".join(labels[2]), names[2])
+        for printing in (True, False):
+            svg = chart(groups[:6], [u"Fe"], u"%", [(0, 2)], printing)
+            self.assertNotIn("rotate(-40)", svg)
+            self.assertEqual(svg.count('text-anchor="middle">RIP inlet'), 2)
+            svg = chart(groups[:7], [u"Fe"], u"%", [(0, 2)], printing)
+            self.assertEqual(svg.count("rotate(-40)"), 7)
