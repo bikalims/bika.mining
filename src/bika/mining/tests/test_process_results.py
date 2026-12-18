@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*-
+import unittest
+from xml.etree import ElementTree
+
+from bika.mining.browser.processplot import chart, number
+from bika.mining.browser.processresults import capture_dates, outside
+from bika.mining.browser.processresults import ProcessResults
+
+
+class TestProcessResults(unittest.TestCase):
+
+    def test_dates(self):
+        first, last = capture_dates("2026-12-18", "2026-12-18")["query"]
+        self.assertEqual(first.hour(), 0)
+        self.assertEqual(last.hour(), 23)
+        self.assertEqual(last.minute(), 59)
+        self.assertRaises(ValueError, capture_dates, "", "")
+        self.assertRaises(ValueError, capture_dates,
+                          "2026-12-18", "2026-12-17")
+
+    def test_specification(self):
+        self.assertTrue(outside(-1, 0, None))
+        self.assertTrue(outside(1, None, 0))
+        self.assertFalse(outside(0, 0, 1))
+        self.assertFalse(outside(1, 0, 1))
+        for value in ["<0.01", "ND", None, "nan", "inf"]:
+            self.assertIsNone(number(value))
+
+    def test_plot(self):
+        def row(i, val):
+            return dict(series=i, value=val, sample=u"A&B", result=str(val))
+        data = [(u"P<1", [row(0, 1), row(0, 2), row(1, 3)]),
+                (u"P2", [row(1, 4)]), (u"P3", [row(0, 3), row(1, 5)])]
+        svg = chart(data, [u"Fe & Al", u"Zn"], u"%", [(0, 4), (1, None)])
+        root = ElementTree.fromstring(svg.encode("utf-8"))
+        dots = [el for el in root if el.tag.endswith("circle")]
+        self.assertEqual(len(dots), 6)
+        self.assertEqual(dots[0].get("fill"), "white")
+        xs = sorted(set(float(el.get("cx")) for el in dots))
+        self.assertAlmostEqual(xs[1] - xs[0], xs[2] - xs[1], places=2)
+        self.assertIn("Min 0", svg)
+        self.assertIn("Max 4", svg)
+        self.assertEqual(
+            svg.count('stroke-width="2" stroke-dasharray="none"'), 2)
+        self.assertEqual(chart([(u"A", [])], [u"Fe"], "", [(0, 1)]), "")
+
+    def test_invalid_point_selection(self):
+        view = ProcessResults(None, None)
+        view.client = view.batch = view.spec = view.second = ""
+        view.clients = view.batches = view.specs = {}
+        view.area = "a"
+        view.areas = {"a": "Area"}
+        view.services = {"s": "Fe"}
+        view.first = "s"
+        view.points = {"p": "Other point"}
+        view.groups = {"p": "b"}
+        view.selected = ["p"]
+        self.assertRaises(ValueError, view.generate)
+
+    def test_cascading_points_and_services(self):
+        view = ProcessResults(None, None)
+        view.groups = {"p1": "a", "p2": "b", "p3": "a", "p4": "c"}
+        view.points = {"p1": "Feed", "p2": "Mill", "p3": "RIP", "p4": "Dry"}
+        view.areas = {"a": "A", "b": "B", "c": "C"}
+        view.area = "a"
+        view.selected = ["p1", "p2"]
+        view.services = {"x": "XRF", "y": "Titration"}
+        view.narrow_services = lambda pairs: None
+        view.narrow_choices({"p1": {("x", "ore")}, "p2": {("y", "ore")},
+                             "p3": {("y", "ore")}})
+        self.assertEqual(set(view.areas), {"a", "b"})
+        self.assertEqual(set(view.points), {"p1", "p3"})
+        self.assertEqual(view.selected, ["p1"])
+        self.assertEqual(list(view.services), ["x"])

@@ -15,6 +15,7 @@
   <!--<includeDependencies package="." />-->
 
   <include package=".browser" />
+  <include file="processresults.zcml" zcml:condition="installed bika.reports" />
   <include package=".catalog" />
   <include package=".extenders" />
   <adapter for="zope.interface.Interface"

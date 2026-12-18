@@ -1,0 +1,13 @@
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:tal="http://xml.zope.org/namespaces/tal"
+      xmlns:metal="http://xml.zope.org/namespaces/metal"
+      metal:use-macro="here/main_template/macros/master">
+<body>
+<metal:main fill-slot="main">
+<div id="process-results">
+<h1>Process results</h1>
+<div tal:replace="structure view/query_form"/>
+<p role="alert" class="warning" tal:condition="view/error" tal:content="view/error"/>
+</div>
+</metal:main>
+</body></html>

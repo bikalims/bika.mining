@@ -1,0 +1,10 @@
+<configure xmlns="http://namespaces.zope.org/zope"
+           xmlns:browser="http://namespaces.zope.org/browser">
+  <browser:page for="bika.reports.interfaces.IReportFolder"
+      name="productivity" class=".browser.processmenu.MiningProductivityView"
+      layer="bika.mining.interfaces.IBikaMiningLayer" permission="zope2.View" />
+  <browser:page for="bika.reports.interfaces.IReportFolder"
+      name="process-results" class=".browser.processresults.ProcessResults"
+      layer="bika.mining.interfaces.IBikaMiningLayer"
+      permission="senaite.core.permissions.ViewResults" />
+</configure>

@@ -1,0 +1,97 @@
+# -*- coding: utf-8 -*-
+"""Printable, evenly spaced categorical chart with a shared numeric scale."""
+from math import isinf, isnan
+from xml.sax.saxutils import escape
+
+
+def number(raw):
+    try:
+        value = float(raw)
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return None if isnan(value) or isinf(value) else value
+
+
+def chart(groups, services, unit, limits, printing=False):
+    values = [r["value"] for _, rows in groups for r in rows
+              if r["value"] is not None]
+    if not values:
+        return u""
+    values.extend(v for pair in limits for v in pair if v is not None)
+    low, high = min(values), max(values)
+    pad = (high - low) * .08 or abs(low) * .05 or 1
+    low, high = low - pad, high + pad
+    width = max(880, 130 + len(groups) * 85)
+    left, right = 95, width - 35
+    top, bottom = 85, 365
+    label_space = max(90, max(len(name) for name, _ in groups) * 5)
+    height = bottom + label_space + 40
+    colors = ["#1257a6", "#bc3e26"]
+
+    def x(index):
+        return left + (index + .5) * (right - left) / len(groups)
+
+    def y(value):
+        return bottom - (value - low) * (bottom - top) / (high - low)
+
+    size = (u'width="%d" height="%d"' % (2 * width, 2 * height)
+            if printing else u'style="width:100%%;min-width:%dpx"' % width)
+    svg = [u'<svg xmlns="http://www.w3.org/2000/svg" role="img" '
+           u'aria-label="Process results by sample point" viewBox="0 0 %d %d" '
+           u'%s font-size="13" font-family="sans-serif" fill="#24384c">'
+           % (width, height, size)]
+
+    def line(x1, y1, x2, y2, color, dash="", weight=1):
+        svg.append(u'<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="%s" '
+                   u'stroke-width="%s" stroke-dasharray="%s"/>' %
+                   (x1, y1, x2, y2, color, weight, dash or "none"))
+
+    def text(a, b, label, anchor="start", angle=0):
+        svg.append(u'<text transform="translate(%g %g) rotate(%d)" '
+                   u'text-anchor="%s">%s</text>' %
+                   (a, b, angle, anchor, escape(label)))
+
+    for tick in range(7):
+        val = low + tick * (high - low) / 6
+        line(left, y(val), right, y(val), "#dbe3eb")
+        text(left - 9, y(val) + 4, u"%.5g" % val, "end")
+    line(left, top, left, bottom, "#627385")
+    line(left, bottom, right, bottom, "#627385")
+    text(16, (top + bottom) / 2, unit or u"Result", "middle", -90)
+    text((left + right) / 2, height - 9, u"Sample Points", "middle")
+    for j, (name, rows) in enumerate(groups):
+        text(x(j), bottom + 17, name, "end", -40)
+    for i, service in enumerate(services):
+        color = colors[i]
+        pos = 23 + 26 * i
+        line(left, pos, left + 30, pos, color, weight=3)
+        text(left + 38, pos + 4, service)
+        for k, bound in enumerate(limits[i]):
+            if bound is None:
+                continue
+            dash = ("3 4", "9 4")[k]
+            line(left, y(bound), right, y(bound), color, dash, 1.5)
+            a = right - 320 + 165 * k
+            line(a, pos, a + 30, pos, color, dash, 2)
+            text(a + 36, pos + 4, u"%s %g" % (("Min", "Max")[k], bound))
+        previous = None
+        for j, (name, rows) in enumerate(groups):
+            results = [r for r in rows if r["series"] == i
+                       and r["value"] is not None]
+            if not results:
+                previous = None
+                continue
+            current = (x(j), y(results[-1]["value"]))
+            if previous:
+                line(previous[0], previous[1], current[0], current[1],
+                     color, weight=2)
+            previous = current
+            for row in results:
+                tooltip = u"%s · %s · %s · %s %s" % (
+                    name, row["sample"], service, row["result"], unit)
+                svg.append(u'<circle cx="%g" cy="%g" r="4" stroke="%s" '
+                           u'fill="%s"><title>%s</title></circle>' %
+                           (x(j), y(row["value"]), color,
+                            color if row is results[-1] else "white",
+                            escape(tooltip)))
+    return u"".join(svg) + u"</svg>"

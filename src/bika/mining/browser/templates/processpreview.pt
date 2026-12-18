@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:tal="http://xml.zope.org/namespaces/tal">
+<head>
+<meta charset="utf-8"/>
+<title>Process results</title>
+<style>
+@page {size:A4 landscape;margin:12mm;
+  @bottom-right {content:counter(page) " / " counter(pages);font:9pt sans-serif}}
+body {margin:0;color:#182b3c;background:#fafafa}
+nav {text-align:center;margin:12px auto 20px;color:black}
+nav a {display:inline-block;font:13px Arial,sans-serif;color:black;text-decoration:none;
+       padding:3px 9px;background:#eee;border:1px solid #888;border-radius:3px}
+main {box-sizing:border-box;max-width:1100px;margin:0 auto 28px;background:white;
+      padding:36px;box-shadow:0 1px 6px #ddd}
+h2 {text-align:center;margin:0 0 12px}
+p {margin:8px 0;font:13px sans-serif}
+.scroll {overflow:auto;margin-top:14px}
+table {border-collapse:collapse;font:12px sans-serif;width:100%;margin-top:18px}
+th,td {padding:6px 4px;border-bottom:1px solid #d8e0e6;text-align:left}
+th {background:#e7eef4}
+.warning {color:#922e12;background:#fff1df;font-weight:bold}
+@media print {
+ nav {display:none}
+ body {background:white}
+ main {margin:0;padding:0;box-shadow:none}
+ h2 {font-size:14pt}
+ p {font-size:9pt}
+ .scroll {overflow:visible}
+ img {display:block;max-width:100%;max-height:138mm;margin:auto}
+ svg {display:block;width:100%!important;min-width:0!important;height:115mm;margin:auto}
+ table {font-size:8pt;page-break-before:always}
+ th,td {padding:4px 3px}
+ tr {page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<nav tal:condition="not:view/printing">
+<h1>Report Preview</h1>
+<a tal:attributes="href view/back_url">Back</a>
+<a id="save-pdf" tal:condition="view/rows" tal:attributes="href view/pdf_url">Save to PDF</a>
+<span id="pdf-status" role="status"></span>
+<script tal:condition="view/rows" type="text/javascript">
+(function () {
+  const link = document.getElementById('save-pdf');
+  const status = document.getElementById('pdf-status');
+  if (!window.fetch) return;
+  link.addEventListener('click', async function (event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (link.hasAttribute('aria-disabled')) return;
+    link.setAttribute('aria-disabled', 'true');
+    status.textContent = 'Preparing PDF...';
+    try {
+      const response = await fetch(link.href);
+      if (response.redirected) {
+        window.location.assign(response.url);
+        return;
+      }
+      if (!response.ok || !response.headers.get('Content-Type').includes('application/pdf')) {
+        throw new Error('PDF unavailable');
+      }
+      const download = document.createElement('a');
+      const filename = response.headers.get('Content-Disposition') || '';
+      const match = filename.match(/filename="([^"]+)"/);
+      download.download = match ? match[1] : 'process-results.pdf';
+      download.href = URL.createObjectURL(await response.blob());
+      document.body.appendChild(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(download.href), 60000);
+      status.textContent = '';
+    } catch (error) {
+      status.textContent = 'Could not download the PDF. Please try again.';
+    } finally {
+      link.removeAttribute('aria-disabled');
+    }
+  });
+})();
+</script>
+</nav>
+<main>
+<h2>Process results — <span tal:content="view/heading"/></h2>
+<p><i>Created on <span tal:content="view/created"/> by <span tal:content="view/author"/></i></p>
+<p tal:content="view/summary"/>
+<p tal:repeat="service view/missing_limits" class="warning">
+  The selected specification has no numeric limits for <span tal:content="service"/>.
+</p>
+<p tal:condition="not:view/rows">No results match these filters.</p>
+<tal:found tal:condition="view/rows">
+
+<div class="scroll" tal:condition="view/graph" tal:content="structure view/graph"/>
+<p tal:condition="view/graph">Lines connect the latest numeric result at each point. Hollow markers show earlier readings. Dotted lines show minimums and dashed lines show maximums.</p>
+<p tal:condition="not:view/graph">No numeric results to plot.</p>
+<table>
+<thead><tr><th>Process Area</th><th>Sample Point</th><th>Analysis Date</th><th>Client / Batch</th><th>Sample</th><th>Shift</th><th>Matrix Reference</th><th>Analysis</th><th>Result</th><th>Unit</th><th>Min</th><th>Max</th></tr></thead>
+<tbody><tr tal:repeat="r view/rows">
+<td tal:content="r/area"/><td tal:content="r/point"/><td tal:content="r/date"/><td><span tal:content="r/client"/><br/><span tal:content="r/batch"/></td><td tal:content="r/sample"/><td tal:content="r/shift"/><td tal:content="r/matrix"/><td tal:content="r/service"/>
+<td tal:attributes="class python:'warning' if r['alert'] else ''"><span tal:condition="r/alert" title="Outside specification" aria-label="Outside specification">&#9888; </span><span tal:content="r/result"/></td>
+<td tal:content="r/unit"/><td tal:content="r/low"/><td tal:content="r/high"/>
+</tr></tbody></table>
+</tal:found>
+</main>
+</body></html>

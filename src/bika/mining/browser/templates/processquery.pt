@@ -1,0 +1,172 @@
+<div xmlns:tal="http://xml.zope.org/namespaces/tal">
+<link rel="stylesheet" tal:attributes="href string:${context/portal_url}/++plone++bika.mining/tom-select/tom-select.min.css"/>
+<style>
+#process_results {padding:0 15px;width:100%;max-width:580px}
+#process-query label {display:block;margin-bottom:10px;font-weight:normal}
+#process-query select:not(.tomselected),#process-query input[type=date] {display:block;width:100%;margin-top:6px;padding:5px;border:1px solid #c7cfd6;border-radius:3px}
+#process-query {max-width:550px;margin-bottom:20px}
+#process-query .capture-dates {padding:0;border:0;margin:16px 0}
+#process-query .capture-dates legend {font:inherit;border:0;margin-bottom:10px}
+#process-query .capture-dates label {display:flex;align-items:center;gap:8px}
+#process-query input[type=date] {width:165px;margin:0 0 0 auto}
+#process-query .capture-dates label {max-width:220px}
+#process-query input:disabled {opacity:.55}
+#process-query input[type=hidden] {display:none}
+#process-query .ts-wrapper {margin-top:6px}
+#process-query .ts-control {border:1px solid #c7cfd6;border-radius:3px;padding:6px 8px}
+#process-query .ts-control,#process-query .ts-control input,#process-query .ts-dropdown {font:inherit}
+#process-query .ts-dropdown {background:white;z-index:1100}
+#process-query .ts-dropdown .active {background:#e5f2fa}
+</style>
+<form method="get" id="process-query" name="productivity_process_results" tal:attributes="action string:${context/absolute_url}/@@process-results">
+<input type="hidden" name="generate" value="1"/>
+<label>Client
+<select name="client">
+<option value="" tal:condition="not:view/locked">All clients</option>
+<option tal:repeat="uid view/clients" tal:attributes="value uid; selected python:uid == view.client" tal:content="python:view.clients[uid]"/>
+</select></label>
+<label>Batch
+<select name="batch">
+<option value="">Use capture dates</option>
+<option tal:repeat="uid view/batches" tal:attributes="value uid; selected python:uid == view.batch" tal:content="python:view.batches[uid]"/>
+</select></label>
+<label>Process Area
+<select name="area">
+<option value="">All process areas</option>
+<option tal:repeat="uid view/areas" tal:attributes="value uid; selected python:uid == view.area" tal:content="python:view.areas[uid]"/>
+</select></label>
+<label>Sample Points
+<select name="points:list" multiple="multiple" size="6">
+<option tal:repeat="uid view/points" tal:attributes="value uid; data-area python:view.groups[uid]; selected python:uid in view.selected" tal:content="python:view.points[uid]"/>
+</select><small>Leave blank for all matching points.</small></label>
+<label>Specification
+<select name="spec">
+<option value="">None</option>
+<option tal:repeat="uid view/specs" tal:attributes="value uid; selected python:uid == view.spec" tal:content="python:view.specs[uid]"/>
+</select></label>
+<label>Analysis service
+<select name="first" required="required">
+<option value="">Select a service</option>
+<option tal:repeat="uid view/services" tal:attributes="value uid; selected python:uid == view.first" tal:content="python:view.services[uid]"/>
+</select></label>
+<label>Secondary analysis service
+<select name="second">
+<option value="">None</option>
+<option tal:repeat="uid view/secondary" tal:attributes="value uid; selected python:uid == view.second" tal:content="python:view.secondary[uid]"/>
+</select></label>
+<fieldset class="capture-dates">
+<legend>Date Result Captured</legend>
+<label>From<input type="date" name="start" tal:attributes="value view/start"/></label>
+<label>To<input type="date" name="end" tal:attributes="value view/end"/></label>
+</fieldset>
+<div role="status" aria-live="polite" id="process-status"></div>
+<button type="submit" class="btn btn-primary">Preview report</button>
+</form>
+<script type="text/javascript" tal:attributes="data-library string:${context/portal_url}/++plone++bika.mining/tom-select/tom-select.complete.min.js">
+(function () {
+  const fields = document.getElementById('process-query').elements;
+  const points = fields['points:list'];
+  const form = fields.client.form;
+  const library = document.currentScript.dataset.library;
+  let searchable = false;
+
+  function enhance(field) {
+    if (!searchable || field.tomselect) return;
+    new window.TomSelect(field, {
+      create: false,
+      allowEmptyOption: !field.required,
+      maxOptions: null,
+      plugins: field.multiple ? ['remove_button'] : [],
+      placeholder: field.multiple ? 'Search sample points\u2026' : '',
+      closeAfterSelect: !field.multiple,
+      onInitialize: function () {
+        this.control_input.setAttribute('aria-label',
+          field.closest('label').firstChild.textContent.trim());
+      }
+    });
+  }
+
+  function replaceOptions(field, choices, selected) {
+    if (field.tomselect) field.tomselect.destroy();
+    // Moving options out of a single-select can select its next sibling.
+    // Restore the server selection captured before detaching any options.
+    field.replaceChildren(...choices);
+    choices.forEach(option => option.selected = selected.has(option.value));
+    enhance(field);
+  }
+
+  function dates() {
+    [fields.start, fields.end].forEach(function (field) {
+      field.disabled = Boolean(fields.batch.value);
+      field.required = !field.disabled;
+    });
+  }
+  const submit = form.querySelector('button[type=submit]');
+  const status = document.getElementById('process-status');
+  const dependent = [fields.batch, fields.area, points, fields.spec,
+                     fields.first, fields.second];
+  let revision = 0;
+  function ready() {
+    submit.disabled = fields.first.options.length === 1;
+    status.textContent = submit.disabled ?
+      'No results match. Try another batch, date range or sample point.' : '';
+  }
+  async function refresh() {
+    dates();
+    const current = ++revision;
+    const url = new URL(form.action);
+    url.search = new URLSearchParams(new FormData(form));
+    url.searchParams.delete('generate');
+    url.searchParams.set('start', fields.start.value);
+    url.searchParams.set('end', fields.end.value);
+    url.searchParams.set('options', '1');
+    submit.disabled = true;
+    status.textContent = 'Updating choices\u2026';
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Request failed');
+      const html = await response.text();
+      if (current !== revision) return;
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      const updated = page.getElementById('process-query').elements;
+      dependent.forEach(function (field) {
+        const next = updated[field.name];
+        const choices = Array.from(next.options);
+        const selected = new Set(Array.from(next.selectedOptions, o => o.value));
+        // Tom Select moves selected options to the end of the native select.
+        const values = new Set(choices.map(o => o.value));
+        const same = choices.length === field.options.length &&
+          Array.from(field.options).every(o => values.has(o.value) &&
+            o.selected === selected.has(o.value));
+        if (!same) replaceOptions(field, choices, selected);
+      });
+      dates();
+      ready();
+    } catch (error) {
+      if (current !== revision) return;
+      status.textContent = 'Could not refresh choices. Change a filter to retry.';
+      submit.disabled = false;
+    }
+  }
+  [fields.client, fields.batch, fields.area, points, fields.spec,
+   fields.first, fields.start, fields.end].forEach(function (field) {
+    field.addEventListener('change', refresh);
+  });
+  dates();
+  ready();
+
+  function initializeSearch() {
+    searchable = typeof window.TomSelect === 'function';
+    form.querySelectorAll('select').forEach(enhance);
+  }
+  if (window.TomSelect) {
+    initializeSearch();
+  } else {
+    const script = document.createElement('script');
+    script.src = library;
+    script.onload = initializeSearch;
+    document.head.appendChild(script);
+  }
+})();
+</script>
+</div>
