@@ -29,11 +29,6 @@ def title(obj):
     return api.safe_unicode(api.get_title(obj)) if obj else u""
 
 
-def reference(sample, name):
-    field = sample.Schema().getField(name)
-    return title(field.get(sample)) if field else u""
-
-
 def choices(kind, catalog=SETUP_CATALOG, client="", **query):
     query["portal_type"] = kind
     query.setdefault("sort_on", "sortable_title")
@@ -321,13 +316,10 @@ class ProcessResults(BrowserView):
             low, high = limits[i]
             date = analysis.getResultCaptureDate()
             grouped[uid].append(dict(
-                point=self.points[uid], area=title(get_process_area(point)),
+                point=self.points[uid],
                 timestamp=date.timeTime() if date else 0,
                 date=date.strftime("%Y-%m-%d %H:%M") if date else "",
-                client=title(sample.getClient()),
-                batch=title(sample.getBatch()),
-                sample=sample.getId(), shift=reference(sample, "Shift"),
-                matrix=reference(sample, "MatrixReference"), series=i,
+                sample=sample.getId(), series=i,
                 service=self.services[ids[i]], result=display,
                 unit=units[i], low=low, high=high, value=value,
                 alert=outside(value, low, high)))

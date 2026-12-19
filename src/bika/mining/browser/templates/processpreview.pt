@@ -106,12 +106,11 @@ th {background:#e7eef4}
 <tal:found tal:condition="view/rows">
 
 <div class="scroll" tal:condition="view/graph" tal:content="structure view/graph"/>
-<p tal:condition="view/graph">Lines connect the latest numeric result at each point. Hollow markers show earlier readings. Dotted lines show minimums and dashed lines show maximums.</p>
 <p tal:condition="not:view/graph">No numeric results to plot.</p>
 <table>
-<thead><tr><th>Process Area</th><th>Sample Point</th><th>Analysis Date</th><th>Client / Batch</th><th>Sample</th><th>Shift</th><th>Matrix Reference</th><th>Analysis</th><th>Result</th><th>Unit</th><th>Min</th><th>Max</th></tr></thead>
+<thead><tr><th>Sample Point</th><th>Analysis Date</th><th>Sample</th><th>Analysis</th><th>Result</th><th>Unit</th><th>Min</th><th>Max</th></tr></thead>
 <tbody><tr tal:repeat="r view/rows">
-<td tal:content="r/area"/><td tal:content="r/point"/><td tal:content="r/date"/><td><span tal:content="r/client"/><br/><span tal:content="r/batch"/></td><td tal:content="r/sample"/><td tal:content="r/shift"/><td tal:content="r/matrix"/><td tal:content="r/service"/>
+<td tal:content="r/point"/><td tal:content="r/date"/><td tal:content="r/sample"/><td tal:content="r/service"/>
 <td tal:attributes="class python:'warning' if r['alert'] else ''"><span tal:condition="r/alert" title="Outside specification" aria-label="Outside specification">&#9888; </span><span tal:content="r/result"/></td>
 <td tal:content="r/unit"/><td tal:content="r/low"/><td tal:content="r/high"/>
 </tr></tbody></table>
