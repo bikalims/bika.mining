@@ -134,7 +134,7 @@ class ProcessResults(BrowserView):
         return pdf
 
     def prepare(self, form):
-        self.error = self.graph = self.summary = u""
+        self.error = self.graph = u""
         self.rows = []
         self.missing_limits = []
         self.run = "generate" in form
@@ -290,20 +290,19 @@ class ProcessResults(BrowserView):
             query["getClientUID"] = self.client
         if self.batch:
             query["getBatchUID"] = self.batch
-            period = self.batches[self.batch]
+            self.period = self.batches[self.batch]
         else:
             query["getResultCaptureDate"] = capture_dates(self.start, self.end)
-            period = self.start + " to " + self.end
+            self.period = self.start + " to " + self.end
         spec = api.get_object_by_uid(self.spec) if self.spec else None
         limits = [limits_for(spec, s) for s in services]
         if spec:
             self.missing_limits = [
                 self.services[uid] for uid, pair in zip(ids, limits)
                 if pair == (None, None)]
-        self.summary = u"  ·  ".join([
-            self.clients.get(self.client, u"All clients"), period,
-            self.areas.get(self.area, u"All process areas"),
-            self.specs.get(self.spec, u"No specification")])
+        self.client_name = self.clients.get(self.client, u"All clients")
+        self.area_name = self.areas.get(self.area, u"All process areas")
+        self.spec_name = self.specs.get(self.spec, u"No specification")
         grouped = {uid: [] for uid in points}
         for brain in api.search(query, ANALYSIS_CATALOG):
             analysis = api.get_object(brain)

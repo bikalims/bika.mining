@@ -12,7 +12,13 @@ nav a {display:inline-block;font:13px Arial,sans-serif;color:black;text-decorati
        padding:3px 9px;background:#eee;border:1px solid #888;border-radius:3px}
 main {box-sizing:border-box;max-width:1100px;margin:0 auto 28px;background:white;
       padding:36px;box-shadow:0 1px 6px #ddd}
-h2 {text-align:center;margin:0 0 12px}
+h2 {text-align:center;margin:0 0 12px;font:bold 22px sans-serif;color:#333}
+.details {display:table;width:100%;table-layout:fixed;font:15px/1.45 sans-serif;
+          margin-bottom:10px;page-break-inside:avoid}
+.details div {display:table-row}
+.details span {display:table-cell;padding:2px 12px 2px 0;word-wrap:break-word}
+.details strong {margin-right:5px}
+.created {font:15px sans-serif;margin-bottom:5px}
 p {margin:8px 0;font:13px sans-serif}
 .scroll {overflow:auto;margin-top:14px}
 table {border-collapse:collapse;font:12px sans-serif;width:100%;margin-top:18px}
@@ -25,6 +31,7 @@ th {background:#e7eef4}
  main {margin:0;padding:0;box-shadow:none}
  h2 {font-size:14pt}
  p {font-size:9pt}
+ .created,.details {font-size:10.5pt}
  .scroll {overflow:visible}
  img {display:block;max-width:100%;max-height:138mm;margin:auto}
  svg {display:block;width:100%!important;min-width:0!important;height:115mm;margin:auto}
@@ -81,8 +88,17 @@ th {background:#e7eef4}
 </nav>
 <main>
 <h2>Process results — <span tal:content="view/heading"/></h2>
-<p><i>Created on <span tal:content="view/created"/> by <span tal:content="view/author"/></i></p>
-<p tal:content="view/summary"/>
+<p class="created">Created on <span tal:content="view/created"/> by <span tal:content="view/author"/></p>
+<div class="details">
+  <div>
+    <span><strong>Client:</strong> <tal:value content="view/client_name"/></span>
+    <span><strong tal:content="python:'Batch:' if view.batch else 'Capture dates:'"/> <tal:value content="view/period"/></span>
+  </div>
+  <div>
+    <span><strong>Process Area:</strong> <tal:value content="view/area_name"/></span>
+    <span><strong>Specification:</strong> <tal:value content="view/spec_name"/></span>
+  </div>
+</div>
 <p tal:repeat="service view/missing_limits" class="warning">
   The selected specification has no numeric limits for <span tal:content="service"/>.
 </p>
