@@ -2,7 +2,8 @@
 import unittest
 from xml.etree import ElementTree
 
-from bika.mining.browser.processplot import chart, number, point_labels
+from bika.mining.browser.processplot import axis_ticks, chart, number
+from bika.mining.browser.processplot import point_labels
 from bika.mining.browser.processresults import capture_dates, outside
 from bika.mining.browser.processresults import ProcessResults
 
@@ -25,6 +26,20 @@ class TestProcessResults(unittest.TestCase):
         self.assertFalse(outside(1, 0, 1))
         for value in ["<0.01", "ND", None, "nan", "inf"]:
             self.assertIsNone(number(value))
+
+    def test_axis_ticks(self):
+        ticks, precision = axis_ticks(65.5, 95.5)
+        self.assertEqual(ticks, list(range(60, 101, 5)))
+        self.assertEqual(precision, 0)
+        for span, step in [(10.1, 2), (60, 10), (300, 50), (600, 100)]:
+            ticks, precision = axis_ticks(0, span)
+            self.assertEqual(ticks[1] - ticks[0], step)
+            self.assertEqual(precision, 0)
+        ticks, precision = axis_ticks(-0.5, 0.5)
+        self.assertAlmostEqual(ticks[1] - ticks[0], 0.2)
+        self.assertEqual(precision, 1)
+        ticks, precision = axis_ticks(0, 0)
+        self.assertTrue(ticks[0] < 0 < ticks[-1])
 
     def test_plot(self):
         def row(i, val):

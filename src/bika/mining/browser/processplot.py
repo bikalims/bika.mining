@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Printable, evenly spaced categorical chart with a shared numeric scale."""
-from math import isinf, isnan
+from math import ceil, floor, isinf, isnan, log10
 from xml.sax.saxutils import escape
 
 
@@ -45,6 +45,24 @@ def point_labels(groups, spacing):
     return labels
 
 
+def axis_ticks(low, high):
+    """Choose round marks near six intervals, including room for limits."""
+    pad = (high - low) * .08 or abs(low) * .05 or 1
+    span = high - low
+    target = (span + 2 * pad) / 6.0
+    exponent = int(floor(log10(target)))
+    scale = 10.0 ** exponent
+    factors = (1, 2, 5, 10) if exponent <= 0 else (1, 5, 10)
+    steps = [factor * scale for factor in factors]
+    if span > 10:
+        steps = [step for step in steps if step >= 2]
+    step = min(steps, key=lambda size: abs(target / size - 1))
+    first = int(floor((low - pad) / step))
+    last = int(ceil((high + pad) / step))
+    precision = max(0, -int(floor(log10(step))))
+    return [i * step for i in range(first, last + 1)], precision
+
+
 def chart(groups, services, unit, limits, printing=False):
     values = [r["value"] for _, rows in groups for r in rows
               if r["value"] is not None]
@@ -52,8 +70,8 @@ def chart(groups, services, unit, limits, printing=False):
         return u""
     values.extend(v for pair in limits for v in pair if v is not None)
     low, high = min(values), max(values)
-    pad = (high - low) * .08 or abs(low) * .05 or 1
-    low, high = low - pad, high + pad
+    ticks, precision = axis_ticks(low, high)
+    low, high = ticks[0], ticks[-1]
     diagonal = len(groups) > 6
     width = max(880, 130 + len(groups) * 85)
     left, right = 95, width - 35
@@ -88,10 +106,9 @@ def chart(groups, services, unit, limits, printing=False):
                    u'text-anchor="%s">%s</text>' %
                    (a, b, angle, anchor, escape(label)))
 
-    for tick in range(7):
-        val = low + tick * (high - low) / 6
+    for val in ticks:
         line(left, y(val), right, y(val), "#dbe3eb")
-        text(left - 9, y(val) + 4, u"%.5g" % val, "end")
+        text(left - 9, y(val) + 4, u"%.*f" % (precision, val), "end")
     line(left, top, left, bottom, "#627385")
     line(left, bottom, right, bottom, "#627385")
     text(16, (top + bottom) / 2, unit or u"Result", "middle", -90)
