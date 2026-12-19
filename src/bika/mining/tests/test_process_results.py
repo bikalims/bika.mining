@@ -2,6 +2,7 @@
 import unittest
 from xml.etree import ElementTree
 
+from bika.mining.browser import processresults
 from bika.mining.browser.processplot import axis_ticks, chart, number
 from bika.mining.browser.processplot import point_labels
 from bika.mining.browser.processresults import capture_dates, outside
@@ -9,6 +10,22 @@ from bika.mining.browser.processresults import ProcessResults, report_result
 
 
 class TestProcessResults(unittest.TestCase):
+
+    def test_open_batches_for_selected_client(self):
+        queries = []
+
+        def lookup(kind, catalog, **query):
+            queries.append((kind, catalog, query))
+            return {"b1": "First", "b2": "Second"}
+
+        self.addCleanup(setattr, processresults, "choices",
+                        processresults.choices)
+        processresults.choices = lookup
+        self.assertFalse(processresults.open_batches(""))
+        self.assertEqual(set(processresults.open_batches("aa")), {"b1", "b2"})
+        self.assertEqual(queries, [
+            ("Batch", processresults.SENAITE_CATALOG,
+             {"getClientUID": "aa", "review_state": "open"})])
 
     def test_dates(self):
         first, last = capture_dates("2026-12-18", "2026-12-18")["query"]

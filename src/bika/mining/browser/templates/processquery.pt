@@ -25,7 +25,7 @@
 <option value="" tal:condition="not:view/locked">All clients</option>
 <option tal:repeat="uid view/clients" tal:attributes="value uid; selected python:uid == view.client" tal:content="python:view.clients[uid]"/>
 </select></label>
-<label>Batch
+<label>Open batch
 <select name="batch">
 <option value="">Use capture dates</option>
 <option tal:repeat="uid view/batches" tal:attributes="value uid; selected python:uid == view.batch" tal:content="python:view.batches[uid]"/>

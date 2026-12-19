@@ -48,6 +48,13 @@ def choices(kind, catalog=SETUP_CATALOG, client="", **query):
     return options
 
 
+def open_batches(client):
+    if not client:
+        return OrderedDict()
+    return choices("Batch", SENAITE_CATALOG, getClientUID=client,
+                   review_state="open")
+
+
 def capture_dates(start, end):
     try:
         first, last = [datetime.strptime(d, "%Y-%m-%d") for d in (start, end)]
@@ -137,15 +144,10 @@ class ProcessResults(BrowserView):
                         if current else choices("Client", CLIENT_CATALOG))
         self.client = (api.get_uid(current) if current
                        else form.get("client", ""))
-        batch_filter = {"getClientUID": self.client} if self.client else {}
-        self.batches = choices("Batch", SENAITE_CATALOG, **batch_filter)
+        self.batches = open_batches(self.client)
         self.services = choices("AnalysisService")
         self.batch = form.get("batch", "")
-        owner = self.client
-        if not owner and self.batch in self.batches:
-            batch = api.get_object_by_uid(self.batch)
-            owner = api.get_uid(batch.getClient()) if batch.getClient() else ""
-        self.specs = choices("AnalysisSpec", client=owner)
+        self.specs = choices("AnalysisSpec", client=self.client)
         self.areas = choices("ProcessArea", sort_on=PROCESS_INDEX)
         self.area = form.get("area", "")
         self.spec = form.get("spec", "")
