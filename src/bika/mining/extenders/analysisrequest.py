@@ -12,6 +12,7 @@ from bika.mining.extenders.fields import ExtUIDReferenceField
 from bika.mining.interfaces import IBikaMiningLayer
 from Products.Archetypes.Widget import DecimalWidget, StringWidget
 from Products.CMFCore.permissions import View
+from Products.validation.interfaces.IValidator import IValidator
 from senaite.core.browser.widgets.referencewidget import ReferenceWidget
 from zope.component import adapts
 from zope.interface import implementer
@@ -53,6 +54,14 @@ def validate_target_tat(value):
     if not 0 <= hours < float("inf"):
         return "Target TAT must be a finite, non-negative number of hours"
     return True
+
+
+@implementer(IValidator)
+class TargetTATValidator(object):
+    name = "mining_target_tat"
+
+    def __call__(self, value, *args, **kwargs):
+        return validate_target_tat(value)
 
 
 @implementer(ISchemaModifier, IBrowserLayerAwareExtender)
@@ -107,7 +116,7 @@ class AnalysisRequestSchemaExtender(object):
         ),
         ExtFloatField(
             "TargetTAT", required=False, default=None,
-            validators=(validate_target_tat,),
+            validators=(TargetTATValidator(),),
             read_permission=View, write_permission=FieldEditContact,
             widget=DecimalWidget(
                 label=_(u"Target TAT (h)"), render_own_label=True,

@@ -3,6 +3,7 @@ import unittest
 from DateTime import DateTime
 from bika.mining import tat, events
 from bika.mining.browser import samples
+from bika.mining.extenders.analysisrequest import AnalysisRequestSchemaExtender
 from bika.mining.upgrade.v1003 import upgrade as upgrade_sample_tat
 
 
@@ -42,6 +43,15 @@ class Sample(object):
 
 
 class TestSampleTAT(unittest.TestCase):
+
+    def test_target_field_validation(self):
+        field = next(f for f in AnalysisRequestSchemaExtender.fields
+                     if f.getName() == "TargetTAT")
+        for value in ("", "0", "1.5"):
+            self.assertTrue(field.validators(value, field=field) is True)
+        for value in ("-1", "nan", "inf", "invalid"):
+            self.assertIn("Target TAT", field.validators(value, field=field))
+
     def test_sample_target_overrides_analysis_due_date(self):
         sample = Sample()
         self.assertEqual(tat.get_due_date(sample), sample.received + 8.0 / 24)
