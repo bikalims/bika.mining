@@ -6,6 +6,7 @@ from DateTime import DateTime
 from bika.lims import api
 from bika.lims.api.security import check_permission
 from bika.lims.utils import createPdf
+from bika.lims.utils.analysis import format_numeric_result
 from six.moves.urllib.parse import urlencode
 from bika.mining.catalog.process import PROCESS_INDEX
 from bika.mining.extenders.samplepoint import get_process_area
@@ -64,6 +65,16 @@ def limits_for(spec, service):
             if entry["keyword"] == service.getKeyword():
                 return number(entry.get("min")), number(entry.get("max"))
     return None, None
+
+
+def report_result(analysis):
+    """Keep full precision for plotting and specification checks."""
+    raw = analysis.getResult()
+    if raw in ("", None):
+        return None, u""
+    value = number(raw)
+    display = format_numeric_result(analysis) if value is not None else raw
+    return value, api.safe_unicode(display)
 
 
 def outside(value, low, high):
@@ -297,8 +308,8 @@ class ProcessResults(BrowserView):
             if (api.get_workflow_status_of(analysis) in EXCLUDED_STATES or
                     not check_permission(ViewResults, analysis)):
                 continue
-            raw = analysis.getResult()
-            if raw in ("", None):
+            value, display = report_result(analysis)
+            if not display:
                 continue
             sample = api.get_parent(analysis)
             point = sample.getSamplePoint()
@@ -307,7 +318,6 @@ class ProcessResults(BrowserView):
                 continue
             i = ids.index(analysis.getServiceUID())
             low, high = limits[i]
-            value = number(raw)
             date = analysis.getResultCaptureDate()
             grouped[uid].append(dict(
                 point=self.points[uid], area=title(get_process_area(point)),
@@ -317,7 +327,7 @@ class ProcessResults(BrowserView):
                 batch=title(sample.getBatch()),
                 sample=sample.getId(), shift=reference(sample, "Shift"),
                 matrix=reference(sample, "MatrixReference"), series=i,
-                service=self.services[ids[i]], result=api.safe_unicode(raw),
+                service=self.services[ids[i]], result=display,
                 unit=units[i], low=low, high=high, value=value,
                 alert=outside(value, low, high)))
         for rows in grouped.values():

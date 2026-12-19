@@ -5,7 +5,7 @@ from xml.etree import ElementTree
 from bika.mining.browser.processplot import axis_ticks, chart, number
 from bika.mining.browser.processplot import point_labels
 from bika.mining.browser.processresults import capture_dates, outside
-from bika.mining.browser.processresults import ProcessResults
+from bika.mining.browser.processresults import ProcessResults, report_result
 
 
 class TestProcessResults(unittest.TestCase):
@@ -18,6 +18,30 @@ class TestProcessResults(unittest.TestCase):
         self.assertRaises(ValueError, capture_dates, "", "")
         self.assertRaises(ValueError, capture_dates,
                           "2026-12-18", "2026-12-17")
+
+    def test_report_result_precision(self):
+        class Analysis(object):
+            def getResult(self):
+                return self.raw
+
+            def getPrecision(self):
+                return self.precision
+
+            def getExponentialFormatPrecision(self):
+                return 6
+
+        analysis = Analysis()
+        analysis.precision = 2
+        analysis.raw = "92.6666666667"
+        value, display = report_result(analysis)
+        self.assertEqual(display, u"92.67")
+        self.assertTrue(outside(value, 92.67, None))
+        analysis.raw = "83.0"
+        self.assertEqual(report_result(analysis), (83.0, u"83.00"))
+        analysis.precision = 1
+        self.assertEqual(report_result(analysis), (83.0, u"83.0"))
+        analysis.raw = "<0.01"
+        self.assertEqual(report_result(analysis), (None, u"<0.01"))
 
     def test_specification(self):
         self.assertTrue(outside(-1, 0, None))
