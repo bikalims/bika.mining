@@ -23,7 +23,7 @@ h2 {text-align:center;margin:0 0 12px;font:bold 22px sans-serif;color:#333}
 .created {font:15px sans-serif;margin-bottom:5px}
 p {margin:8px 0;font:13px sans-serif}
 .scroll {overflow:auto;margin-top:14px}
-table {border-collapse:collapse;font:12px sans-serif;width:100%;margin-top:18px}
+table {border-collapse:collapse;font:12px sans-serif;width:88.8%;margin:18px 4% 0 7.2%}
 th,td {padding:6px 4px;border-bottom:1px solid #d8e0e6;text-align:left}
 th {background:#e7eef4}
 .warning {color:#922e12;background:#fff1df;font-weight:bold}
