@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import re
 from base64 import b64encode
 from collections import OrderedDict
 from datetime import datetime, timedelta
@@ -123,10 +124,17 @@ class ProcessResults(BrowserView):
         response = self.request.response
         response.setHeader("Content-Type", "application/pdf")
         response.setHeader("Content-Disposition",
-                           'attachment; filename="process-results-%s.pdf"'
-                           % self.created[:10])
+                           'attachment; filename="%s"' % self.pdf_filename())
         response.setHeader("Cache-Control", "no-store")
         return pdf
+
+    def pdf_filename(self):
+        suffix = self.end
+        if self.batch:
+            suffix = api.get_object_by_uid(self.batch).getId()
+        name = u"Process Trend %s %s.pdf" % (
+            self.area_name, api.safe_unicode(suffix))
+        return str(re.sub(r'[^a-zA-Z0-9 ._()-]', '_', name))
 
     def prepare(self, form):
         self.error = self.graph = u""

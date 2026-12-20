@@ -27,6 +27,27 @@ class TestProcessResults(unittest.TestCase):
             ("Batch", processresults.SENAITE_CATALOG,
              {"getClientUID": "aa", "review_state": "open"})])
 
+    def test_pdf_filename(self):
+        view = ProcessResults(None, None)
+        view.area_name = u"RIP"
+        view.end = "2026-12-20"
+        view.batch = ""
+        self.assertEqual(view.pdf_filename(),
+                         "Process Trend RIP 2026-12-20.pdf")
+
+        class Batch(object):
+            def getId(self):
+                return "B-123"
+
+        api = processresults.api
+        self.addCleanup(setattr, api, "get_object_by_uid",
+                        api.get_object_by_uid)
+        api.get_object_by_uid = lambda uid: Batch()
+        view.batch = "uid"
+        view.area_name = u"RIP/West"
+        self.assertEqual(view.pdf_filename(),
+                         "Process Trend RIP_West B-123.pdf")
+
     def test_dates(self):
         first, last = capture_dates("2026-12-18", "2026-12-18")["query"]
         self.assertEqual(first.hour(), 0)
