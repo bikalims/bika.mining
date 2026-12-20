@@ -13,10 +13,12 @@ nav a {display:inline-block;font:13px Arial,sans-serif;color:black;text-decorati
 main {box-sizing:border-box;max-width:1100px;margin:0 auto 28px;background:white;
       padding:36px;box-shadow:0 1px 6px #ddd}
 h2 {text-align:center;margin:0 0 12px;font:bold 22px sans-serif;color:#333}
-.details {display:table;width:100%;table-layout:fixed;font:15px/1.45 sans-serif;
+.created,.details {margin-left:6.5%}
+.details {display:table;width:93.5%;table-layout:fixed;font:15px/1.45 sans-serif;
           margin-bottom:10px;page-break-inside:avoid}
 .details div {display:table-row}
 .details span {display:table-cell;padding:2px 12px 2px 0;word-wrap:break-word}
+.details span:first-child {width:51%;box-sizing:border-box}
 .details strong {margin-right:5px}
 .created {font:15px sans-serif;margin-bottom:5px}
 p {margin:8px 0;font:13px sans-serif}
